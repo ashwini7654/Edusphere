@@ -1,0 +1,22 @@
+{
+  "name": "edusphere-monorepo",
+  "version": "0.1.0",
+  "private": true,
+  "description": "EduSphere (Orion LMS) — Learning Management, Course Authoring & Assessment Platform monorepo",
+  "workspaces": [
+    "apps/*"
+  ],
+  "engines": {
+    "node": ">=20.0.0",
+    "npm": ">=10.0.0"
+  },
+  "scripts": {
+    "dev:web": "npm --workspace=@edusphere/web run dev",
+    "dev:api": "npm --workspace=@edusphere/api run dev",
+    "build:web": "npm --workspace=@edusphere/web run build",
+    "build:api": "npm --workspace=@edusphere/api run build",
+    "typecheck": "npm --workspaces --if-present run typecheck",
+    "lint": "npm --workspaces --if-present run lint",
+    "test": "npm --workspaces --if-present run test"
+  }
+}

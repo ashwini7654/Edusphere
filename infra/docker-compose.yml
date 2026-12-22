@@ -1,0 +1,89 @@
+# ==============================================================================
+# EduSphere (Orion LMS) — Local Infrastructure Scaffold
+# ==============================================================================
+# Usage:
+#   cp infra/.env.example .env
+#   docker compose -f infra/docker-compose.yml --env-file .env up -d postgres redis
+#
+# Notes:
+#   - Never hardcode secrets or real credentials in this file.
+#   - PostgreSQL uses the pgvector image to support embeddings for RAG retrieval.
+#   - Application services (web, api, python-analytics) can be containerized in
+#     later milestones once Dockerfiles are added.
+# ==============================================================================
+
+name: edusphere
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: edusphere-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?Set POSTGRES_DB in .env}
+      POSTGRES_USER: ${POSTGRES_USER:?Set POSTGRES_USER in .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - edusphere_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: edusphere-redis
+    restart: unless-stopped
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    volumes:
+      - edusphere_redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ----------------------------------------------------------------------------
+  # Placeholder application services (uncomment when Dockerfiles are added):
+  #
+  # web:
+  #   build: ../apps/web
+  #   ports:
+  #     - "${WEB_PORT:-3000}:3000"
+  #   environment:
+  #     NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:4000}
+  #   depends_on:
+  #     - api
+  #
+  # api:
+  #   build: ../apps/api
+  #   ports:
+  #     - "${API_PORT:-4000}:4000"
+  #   env_file:
+  #     - ../.env
+  #   depends_on:
+  #     postgres:
+  #       condition: service_healthy
+  #     redis:
+  #       condition: service_healthy
+  #
+  # python-analytics:
+  #   build: ../services/python-analytics
+  #   ports:
+  #     - "${PYTHON_ANALYTICS_PORT:-8000}:8000"
+  #   env_file:
+  #     - ../.env
+  #   environment:
+  #     AI_PROVIDER: ${AI_PROVIDER:-mock}
+  #   depends_on:
+  #     postgres:
+  #       condition: service_healthy
+  # ----------------------------------------------------------------------------
+
+volumes:
+  edusphere_pgdata:
+  edusphere_redisdata:
