@@ -4,34 +4,36 @@
 
 | Category | Weight | Status |
 | :--- | :---: | :--- |
-| **Functional Completeness** | 30 | In Progress (Scaffolded) |
-| **Architecture & System Design** | 25 | In Progress (Scaffolded) |
-| **Code Quality & Maintainability** | 15 | In Progress (Scaffolded) |
-| **Testing & Error Handling** | 15 | In Progress (Scaffolded) |
-| **Documentation & Demo Readiness** | 15 | In Progress (Scaffolded) |
+| **Functional Completeness** | 30 | In Progress (Frontend UI implemented; backend pending) |
+| **Architecture & System Design** | 25 | In Progress (Monorepo + modular web layer complete) |
+| **Code Quality & Maintainability** | 15 | In Progress (Typed UI, Zod schemas, modular views) |
+| **Testing & Error Handling** | 15 | In Progress (Vitest + RTL suite for `apps/web`) |
+| **Documentation & Demo Readiness** | 15 | In Progress (`docs/architecture.md`, `docs/web-frontend.md`) |
 | **Total** | **100** | — |
 
 ---
 
 ## 2. 15 Mandatory Areas Mapped to the Rubric
 
+Status legend: `[ ]` Not started · `[~]` Frontend/scaffold ready (backend pending) · `[x]` Complete
+
 | # | Mandatory Area | Primary Rubric Category | Planned Artifacts / Evidence | Status |
 | :---: | :--- | :--- | :--- | :---: |
 | 1 | **Authentication, Sessions & Token Lifecycle** | Functional / Architecture | Secure login/logout, hashed passwords, token rotation, HTTP-only cookies/JWT | [ ] |
-| 2 | **RBAC & Resource-Level Authorization** | Functional / Architecture | Role middleware (`Learner`, `Instructor`, `Course Author`, `Assessor`, `Administrator`) + ownership checks | [ ] |
-| 3 | **Course Authoring, Modules & Versioning** | Functional | Draft/publish lifecycle, immutable published snapshots, prerequisite graph | [ ] |
-| 4 | **Catalog, Enrollment & Cohort Management** | Functional | Course discovery, enrollment transactions, instructor cohort assignment | [ ] |
-| 5 | **Lesson Progression & Unlock Rules** | Functional / Security | Server-verified sequential & prerequisite gating, completion tracking | [ ] |
-| 6 | **Question Bank & Assessment Authoring** | Functional | Multiple item types, hidden answer keys, rubrics, time & attempt limits | [ ] |
-| 7 | **Timed Assessment Attempts & Submission** | Functional / Testing | Atomic attempt counter, deadline enforcement, idempotent submit | [ ] |
-| 8 | **Grading, Rubric Evaluation & Moderation** | Functional / Code Quality | Auto-grading + assessor manual grading, moderation workflow, append-only revisions | [ ] |
-| 9 | **Certificate Issuance & Public Verification** | Functional / Security | Eligibility verification, signed tokens, verification endpoint, revocation | [ ] |
+| 2 | **RBAC & Resource-Level Authorization** | Functional / Architecture | Role switcher & UI gates (`apps/web`); server-side middleware (`apps/api`) pending | [~] |
+| 3 | **Course Authoring, Modules & Versioning** | Functional | `/author/courses` builder UI + Zod modals; DB versioning pending | [~] |
+| 4 | **Catalog, Enrollment & Cohort Management** | Functional | `/courses` search/filter/enroll UI + `/dashboard`; DB transactions pending | [~] |
+| 5 | **Lesson Progression & Unlock Rules** | Functional / Security | Lesson player UI with visual locks; authoritative API enforcement pending | [~] |
+| 6 | **Question Bank & Assessment Authoring** | Functional | Add Assessment modal UI; server-side question banks & hidden keys pending | [~] |
+| 7 | **Timed Assessment Attempts & Submission** | Functional / Testing | `/courses/[courseId]/assessments/[assessmentId]` runner & confirmation; atomic server lock pending | [~] |
+| 8 | **Grading, Rubric Evaluation & Moderation** | Functional / Code Quality | Rubric preview + assignment form + pending queue UI; backend grading & revisions pending | [~] |
+| 9 | **Certificate Issuance & Public Verification** | Functional / Security | Earned certificates card & eligibility table UI; cryptographic issuance pending | [~] |
 | 10 | **CSV Import / Export Pipelines** | Architecture / Testing | FastAPI streaming validation, row-level errors, formula-injection sanitization | [ ] |
-| 11 | **Learning Analytics & Dashboards** | Functional / Architecture | Completion funnels, item difficulty, at-risk signals via Python service | [ ] |
-| 12 | **AI Study Assistant & RAG Retrieval** | Architecture / Functional | `pgvector` chunk indexing, ACL-scoped citations, `AI_PROVIDER=mock` default | [ ] |
-| 13 | **Async Jobs, Caching & Resilience** | Architecture / Error Handling | Redis + BullMQ queues, retries/backoff, rate limits, `/health` & `/ready` probes | [ ] |
-| 14 | **Automated Testing, Validation & Observability** | Testing & Error Handling / Code Quality | Unit/integration/security tests (`apps/api`, `services/python-analytics`, `apps/web`), structured logs, error envelope | [ ] |
-| 15 | **Documentation, Infra & Demo Polish** | Docs & Demo | `README.md`, `docs/architecture.md`, `infra/docker-compose.yml`, synthetic seed data, demo script | [ ] |
+| 11 | **Learning Analytics & Dashboards** | Functional / Architecture | `/admin/reports` cohort completion & at-risk UI; FastAPI compute pending | [~] |
+| 12 | **AI Study Assistant & RAG Retrieval** | Architecture / Functional | `AiAssistantPanel` (streaming mock, cancel, citations, feedback, outage fallback); `pgvector` backend pending | [~] |
+| 13 | **Async Jobs, Caching & Resilience** | Architecture / Error Handling | Frontend error/empty/fallback states; Redis + BullMQ workers pending | [~] |
+| 14 | **Automated Testing, Validation & Observability** | Testing & Error Handling / Code Quality | Vitest + RTL tests + Zod validation (`apps/web`); API & Python test suites pending | [~] |
+| 15 | **Documentation, Infra & Demo Polish** | Docs & Demo | `README.md`, `docs/architecture.md`, `docs/web-frontend.md`, `infra/docker-compose.yml`, synthetic seed data | [~] |
 
 ---
 
@@ -41,7 +43,7 @@ These invariants are **non-negotiable** and must be enforced server-side in `app
 
 - [ ] **No unauthorized lesson unlock**
   - Learners cannot access, stream, download, or mark complete any lesson whose prerequisites are unmet or whose course enrollment is inactive/unauthorized.
-  - Prerequisite evaluation executes against authoritative PostgreSQL records inside the request transaction.
+  - Prerequisite evaluation executes against authoritative PostgreSQL records inside the request transaction. *(UI visual lock only in `apps/web`.)*
 - [ ] **No attempt limit bypass**
   - Learners cannot start or submit assessment attempts beyond `max_attempts`, outside the availability window, or after the server-recorded expiration timestamp.
   - Concurrent start/submit requests are serialized via DB transaction/locking and idempotency checks so race conditions cannot mint extra attempts.
