@@ -6,16 +6,16 @@ async function main() {
   console.log(
     `\nEduSphere AI Golden Evaluation (${report.promptId}@${report.promptVersion})`,
   );
-  console.log("=".repeat(72));
+  console.log("=".repeat(92));
   for (const row of report.results) {
     const status = row.passed ? "PASS" : "FAIL";
     console.log(
-      `[${status}] ${row.id.padEnd(18)} | ${row.category.padEnd(18)} | ${row.details}`,
+      `[${status}] ${row.id.padEnd(16)} | ${row.category.padEnd(18)} | ${String(row.latencyMs).padStart(5)}ms | ~${String(row.estimatedTokens).padStart(3)} tok | ${row.details}`,
     );
   }
-  console.log("-".repeat(72));
+  console.log("-".repeat(92));
   console.log(
-    `Score: ${report.passedCases}/${report.totalCases} (${report.passRatePercent}%) | Threshold: ${report.thresholdPercent}% | Result: ${report.passedThreshold ? "PASSED" : "FAILED"}\n`,
+    `Score: ${report.passedCases}/${report.totalCases} (${report.passRatePercent}%) | Threshold: ${report.thresholdPercent}% | Total: ${report.totalLatencyMs}ms, ~${report.totalEstimatedTokens} tokens | Result: ${report.passedThreshold ? "PASSED" : "FAILED"}\n`,
   );
 
   if (!report.passedThreshold) {
