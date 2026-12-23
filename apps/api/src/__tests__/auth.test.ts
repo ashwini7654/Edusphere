@@ -69,6 +69,30 @@ describe("Authentication & Account API (/api/v1/auth)", () => {
       .expect(401);
   });
 
+  it("allows self-signup for instructor, course_author, and assessor roles and persists them", async () => {
+    const app = createApp();
+
+    for (const role of ["instructor", "course_author", "assessor"] as const) {
+      const res = await request(app)
+        .post("/api/v1/auth/signup")
+        .send({
+          email: `${role}.test@edusphere.local`,
+          password: "StrongPassword!1",
+          displayName: `Test ${role}`,
+          role,
+        })
+        .expect(201);
+
+      expect(res.body.data.user.role).toBe(role);
+
+      const meRes = await request(app)
+        .get("/api/v1/auth/me")
+        .set("Authorization", `Bearer ${res.body.data.accessToken}`)
+        .expect(200);
+      expect(meRes.body.data.role).toBe(role);
+    }
+  });
+
   it("blocks self-assigned admin role escalation with 403", async () => {
     const app = createApp();
     const res = await request(app)

@@ -33,14 +33,21 @@ describe("Auth pages and certificates gallery", () => {
     expect(screen.getByText("learner@edusphere.local")).toBeInTheDocument();
   });
 
-  it("validates signup password strength and confirmation match", async () => {
+  it("renders role selector on signup, validates passwords, and submits chosen role", async () => {
     const user = userEvent.setup();
+    pushMock.mockClear();
     render(
       <AppProvider>
         <SignupView />
       </AppProvider>,
     );
 
+    expect(screen.getByText(/I am joining as/i)).toBeInTheDocument();
+    expect(
+      screen.getByText(/Administrator accounts are provisioned internally/i),
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByLabelText(/Course Author/i));
     await user.type(screen.getByLabelText(/Full name/i), "Samira Rao");
     await user.type(screen.getByLabelText(/Email address/i), "samira@example.com");
     await user.type(screen.getByLabelText(/^Password$/i), "StrongPass!99");
@@ -50,6 +57,12 @@ describe("Auth pages and certificates gallery", () => {
 
     await user.click(screen.getByRole("button", { name: /Create account/i }));
     expect(screen.getByText(/Passwords do not match/i)).toBeInTheDocument();
+
+    await user.clear(screen.getByLabelText(/Confirm password/i));
+    await user.type(screen.getByLabelText(/Confirm password/i), "StrongPass!99");
+    await user.click(screen.getByRole("button", { name: /Create account/i }));
+
+    expect(pushMock).toHaveBeenCalledWith("/dashboard");
   });
 
   it("renders earned certificates and verifies a valid code", async () => {

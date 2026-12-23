@@ -4,9 +4,9 @@ import { AppShell } from "@/components/AppShell";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "EduSphere — Orion LMS",
+  title: "EduSphere — Learning Management Platform",
   description:
-    "Learning Management, Course Authoring & Assessment Platform (synthetic sandbox).",
+    "Learning Management, Course Authoring & Assessment Platform.",
 };
 
 export default function RootLayout({

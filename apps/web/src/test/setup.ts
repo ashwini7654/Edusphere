@@ -4,6 +4,9 @@ import { afterEach, vi } from "vitest";
 
 afterEach(() => {
   cleanup();
+  if (typeof window !== "undefined") {
+    window.sessionStorage.clear();
+  }
 });
 
 // Minimal mocks for browser APIs used by interactive components in jsdom.

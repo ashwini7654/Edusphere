@@ -8,7 +8,14 @@ import {
   signRefreshToken,
   verifyRefreshToken,
 } from "../../lib/tokens";
-import type { PublicUser, UserRecord } from "../../types/domain";
+import type { PublicUser, Role, UserRecord } from "../../types/domain";
+
+const ALLOWED_SELF_SIGNUP_ROLES: Role[] = [
+  "learner",
+  "instructor",
+  "course_author",
+  "assessor",
+];
 
 export interface AuthTokenBundle {
   user: PublicUser;
@@ -29,12 +36,17 @@ export class AuthService {
     displayName: string;
     role?: string;
   }): AuthTokenBundle {
-    if (input.role && input.role !== "learner") {
+    if (input.role === "admin") {
       throw forbidden(
         "PRIVILEGE_ESCALATION_BLOCKED",
-        "Self-registration is restricted to the learner role",
+        "Administrator accounts are provisioned internally and cannot be self-assigned",
       );
     }
+
+    const assignedRole: Role =
+      input.role && ALLOWED_SELF_SIGNUP_ROLES.includes(input.role as Role)
+        ? (input.role as Role)
+        : "learner";
 
     const email = input.email.toLowerCase();
     if (this.store.usersByEmail.has(email)) {
@@ -47,7 +59,7 @@ export class AuthService {
       email,
       passwordHash: hashPassword(input.password),
       displayName: input.displayName,
-      role: "learner",
+      role: assignedRole,
       bio: "",
       timezone: "UTC",
       notificationPrefs: {

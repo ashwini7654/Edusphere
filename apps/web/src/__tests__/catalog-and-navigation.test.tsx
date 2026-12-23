@@ -92,6 +92,10 @@ describe("Catalog, dashboard, and role-aware navigation", () => {
       screen.getByRole("link", { name: /Course Builder/i }),
     ).toBeInTheDocument();
 
+    // Verify standardized EduSphere branding without Orion LMS
+    expect(screen.getByText("EduSphere")).toBeInTheDocument();
+    expect(screen.queryByText(/Orion LMS/i)).not.toBeInTheDocument();
+
     // Switch to Assessor -> sees Reports & Queue
     await user.selectOptions(
       screen.getByLabelText("Switch active role"),
@@ -100,5 +104,45 @@ describe("Catalog, dashboard, and role-aware navigation", () => {
     expect(
       screen.getByRole("link", { name: /Reports & Queue/i }),
     ).toBeInTheDocument();
+  });
+
+  it("renders distinct role-specific sections on /dashboard when switching roles", async () => {
+    const user = userEvent.setup();
+    render(
+      <AppProvider initialRole="Learner">
+        <AppShell>
+          <DashboardView />
+        </AppShell>
+      </AppProvider>,
+    );
+
+    // Learner view
+    expect(
+      screen.getByRole("heading", { name: "Enrolled Courses" }),
+    ).toBeInTheDocument();
+
+    // Switch to Course Author
+    await user.selectOptions(
+      screen.getByLabelText("Switch active role"),
+      "Course Author",
+    );
+    expect(screen.getByText("Draft vs Published Catalog")).toBeInTheDocument();
+    expect(screen.getByText("Lessons Authored")).toBeInTheDocument();
+
+    // Switch to Assessor
+    await user.selectOptions(
+      screen.getByLabelText("Switch active role"),
+      "Assessor",
+    );
+    expect(screen.getByText("Pending Grading Queue")).toBeInTheDocument();
+    expect(screen.getByText("Average Turnaround")).toBeInTheDocument();
+
+    // Switch to Administrator
+    await user.selectOptions(
+      screen.getByLabelText("Switch active role"),
+      "Administrator",
+    );
+    expect(screen.getByText("System Cohort Completion")).toBeInTheDocument();
+    expect(screen.getByText("Admin Reports & Moderation")).toBeInTheDocument();
   });
 });

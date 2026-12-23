@@ -43,7 +43,7 @@ export default function HomePage() {
 
       <section className="rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
         <p className="text-xs font-semibold uppercase tracking-widest text-indigo-600">
-          Orion LMS
+          EduSphere
         </p>
         <h1 className="mt-2 text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
           EduSphere Learning &amp; Assessment Platform

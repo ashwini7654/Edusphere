@@ -236,7 +236,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 EduSphere
               </span>
               <span className="hidden text-[10px] font-medium text-slate-500 sm:block">
-                Orion LMS
+                Learning Platform
               </span>
             </div>
           </Link>

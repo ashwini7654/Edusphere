@@ -45,7 +45,7 @@ const DEFAULT_NOTIFICATIONS: NotificationItem[] = [
     id: "ntf-2",
     type: "certificate_issued",
     title: "Certificate ready to share",
-    message: "Orientation: Orion LMS Foundations certificate issued.",
+    message: "Orientation: EduSphere Foundations certificate issued.",
     link: "/certificates",
     read: false,
     createdAt: "2026-12-10T12:05:00.000Z",
@@ -178,19 +178,47 @@ export function AppProvider({
 
   const setActiveRole = useCallback((role: UserRole) => {
     setActiveRoleState(role);
-    setUser((prev) => ({ ...prev, role }));
+    setUser((prev) => {
+      const updated = { ...prev, role };
+      if (typeof window !== "undefined") {
+        try {
+          window.sessionStorage.setItem("edusphere_active_role", role);
+          window.sessionStorage.setItem("edusphere_user", JSON.stringify(updated));
+        } catch {
+          // Ignore storage quota errors in restricted environments.
+        }
+      }
+      return updated;
+    });
   }, []);
 
   const setAuthSession = useCallback((nextUser: UserProfile, token: string | null) => {
     setUser(nextUser);
     setActiveRoleState(nextUser.role);
     setAccessToken(token);
+    if (typeof window !== "undefined") {
+      try {
+        window.sessionStorage.setItem("edusphere_active_role", nextUser.role);
+        window.sessionStorage.setItem("edusphere_user", JSON.stringify(nextUser));
+      } catch {
+        // Ignore storage errors.
+      }
+    }
   }, []);
 
   const signOut = useCallback(() => {
     setAccessToken(null);
-    setUser(defaultProfile("Learner"));
+    const resetUser = defaultProfile("Learner");
+    setUser(resetUser);
     setActiveRoleState("Learner");
+    if (typeof window !== "undefined") {
+      try {
+        window.sessionStorage.removeItem("edusphere_active_role");
+        window.sessionStorage.removeItem("edusphere_user");
+      } catch {
+        // Ignore storage errors.
+      }
+    }
   }, []);
 
   const updateProfile = useCallback((patch: Partial<UserProfile>) => {

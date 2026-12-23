@@ -59,7 +59,7 @@ export function LoginView() {
             Sign in to EduSphere
           </h1>
           <p className="mt-1 text-xs text-slate-600">
-            Orion Learning Management &amp; Assessment Platform
+            Learning Management &amp; Assessment Platform
           </p>
         </div>
 
