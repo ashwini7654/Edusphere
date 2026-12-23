@@ -14,6 +14,8 @@ import { createAuthRouter } from "./modules/auth/routes";
 import { createCertificatesRouter } from "./modules/certificates/routes";
 import { createCoursesRouter } from "./modules/courses/routes";
 import { createEnrollmentsRouter } from "./modules/enrollments/routes";
+import { createIntegrationsRouter } from "./modules/integrations/routes";
+import { createMcpRouter } from "./modules/mcp/routes";
 import { createNotificationsRouter } from "./modules/notifications/routes";
 import { createProgressRouter } from "./modules/progress/routes";
 
@@ -77,6 +79,8 @@ export function createApp(options: CreateAppOptions = {}): Express {
   v1.use("/notifications", createNotificationsRouter(store, config));
   v1.use("/ai", createAiRouter(store, config));
   v1.use("/agent", createAgentRouter(store, config));
+  v1.use("/integrations", createIntegrationsRouter(store, config));
+  v1.use("/mcp", createMcpRouter(store, config));
   app.use("/api/v1", v1);
 
   app.use(notFoundHandler);
