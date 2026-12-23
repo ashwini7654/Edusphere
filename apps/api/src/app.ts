@@ -17,6 +17,10 @@ import { createEnrollmentsRouter } from "./modules/enrollments/routes";
 import { createIntegrationsRouter } from "./modules/integrations/routes";
 import { createMcpRouter } from "./modules/mcp/routes";
 import { createNotificationsRouter } from "./modules/notifications/routes";
+import {
+  createObservabilityMiddleware,
+  ObservabilityMetrics,
+} from "./modules/observability/metrics";
 import { createProgressRouter } from "./modules/progress/routes";
 
 export interface CreateAppOptions {
@@ -27,6 +31,7 @@ export interface CreateAppOptions {
 export function createApp(options: CreateAppOptions = {}): Express {
   const config = loadConfig(options.configOverrides);
   const store = options.store ?? createStore();
+  const metrics = new ObservabilityMetrics();
   const app = express();
 
   app.disable("x-powered-by");
@@ -38,6 +43,7 @@ export function createApp(options: CreateAppOptions = {}): Express {
     }),
   );
   app.use(requestIdMiddleware);
+  app.use(createObservabilityMiddleware(metrics));
   app.use(cookieParser());
   app.use(express.json({ limit: "1mb" }));
 
@@ -52,20 +58,42 @@ export function createApp(options: CreateAppOptions = {}): Express {
   });
 
   app.get("/ready", (_req: Request, res: Response) => {
+    const dbConfigured = Boolean(process.env.DATABASE_URL);
+    const overallStatus = config.aiEnabled ? "ready" : "degraded";
     res.status(200).json({
-      status: "ready",
+      status: overallStatus,
       service: "edusphere-api",
-      store: "in_memory_seeded",
+      store: dbConfigured ? "postgresql" : "in_memory_seeded",
       aiEnabled: config.aiEnabled,
       aiProvider: config.aiProvider,
       checks: {
-        database: "in_memory_sandbox",
-        redis: "not_configured",
-        pythonAnalytics: "not_configured",
+        database: dbConfigured ? "configured" : "in_memory_sandbox",
+        redis: process.env.REDIS_URL ? "configured" : "not_configured",
+        pythonAnalytics: config.pythonAnalyticsUrl ? "configured" : "not_configured",
+        ai: config.aiEnabled ? "available" : "disabled_degraded",
       },
       timestamp: new Date().toISOString(),
     });
   });
+
+  const handleMetrics = (req: Request, res: Response) => {
+    const wantsProm =
+      req.query.format === "prometheus" ||
+      (req.header("accept") ?? "").includes("text/plain");
+    if (wantsProm) {
+      res.status(200).type("text/plain; version=0.0.4").send(metrics.toPrometheusText());
+      return;
+    }
+    res.status(200).json({
+      data: metrics.snapshot(),
+      meta: {
+        requestId: req.requestId,
+        timestamp: new Date().toISOString(),
+      },
+    });
+  };
+
+  app.get("/metrics", handleMetrics);
 
   // Versioned REST API (/api/v1)
   const v1 = express.Router();
@@ -81,6 +109,7 @@ export function createApp(options: CreateAppOptions = {}): Express {
   v1.use("/agent", createAgentRouter(store, config));
   v1.use("/integrations", createIntegrationsRouter(store, config));
   v1.use("/mcp", createMcpRouter(store, config));
+  v1.get("/metrics", handleMetrics);
   app.use("/api/v1", v1);
 
   app.use(notFoundHandler);
