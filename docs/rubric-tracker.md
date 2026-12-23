@@ -21,7 +21,7 @@ Status legend: `[ ]` Not started · `[~]` Implemented (DB/infra persistence pend
 | :---: | :--- | :--- | :--- | :---: |
 | 1 | **LMS learner and author frontend** *(+ AI UX extension)* | Functional / Docs | `apps/web` routes (`/dashboard`, `/courses`, lesson player, assessment runner, assignment submit, `/author/courses`, `/admin/reports`, `/certificates`, `/settings`, `/login`, `/signup`) + `AiAssistantPanel` | [~] |
 | 2 | **LMS backend APIs** *(+ LLM orchestration extension)* | Functional / Architecture | `apps/api` modular `/api/v1` REST APIs + `AiProvider`/`MockAiProvider`, versioned prompts, timeout/retry, `503 AI_DISABLED` | [~] |
-| 3 | **Learning data model** *(+ AI-ready pgvector retrieval)* | Architecture | Repository-backed in-memory store implemented; PostgreSQL + `pgvector` schema/migrations pending | [ ] |
+| 3 | **Learning data model** *(+ AI-ready pgvector retrieval)* | Architecture | Idempotent SQL migrations (`001`–`003`, 19 tables + `pgvector`), `DatabasePool`, transactional `migrate.ts`, tenant/role-aware retrieval + security tests | [~] |
 | 4 | **Learning authorization** *(+ AI security & responsible access)* | Functional / Security | `scrypt`, JWT access + rotating refresh + `HttpOnly` cookies, `requireRole`, `403` privilege-escalation block; AI prompt-injection/approval tests pending | [~] |
 | 5 | **Python grading and content utilities** *(+ AI data pipeline)* | Functional / Code Quality | FastAPI scaffold ready; MCQ/rubric/CSV & ingestion pipeline pending | [ ] |
 | 6 | **FastAPI learning analytics** *(+ model/retrieval service)* | Architecture / Functional | FastAPI `/health` & `/ready` ready; cohort analytics & RAG endpoints pending | [ ] |
@@ -49,6 +49,6 @@ Status reflects server-side enforcement in `apps/api` (in-memory store; PostgreS
 ### Supporting Security Hygiene
 - [x] Zero hardcoded production secrets or real PII (`.env` gitignored; ephemeral dev/test JWT fallback).
 - [x] `helmet`, CORS with credentials, `HttpOnly` + `SameSite=Lax` cookies, `scrypt` + `timingSafeEqual` password verification.
-- [ ] Parameterized SQL / ORM migrations (`PostgreSQL + pgvector`).
+- [~] Parameterized SQL migrations & `pgvector` retrieval (`001`–`003` + `retrieveAuthorizedChunksPg`); live DB repository swap pending.
 - [ ] CSV formula-injection neutralization (`services/python-analytics`).
-- [ ] ACL-scoped `pgvector` retrieval filters.
+- [x] Tenant- and role-aware retrieval filters (`tenant_id`, `allowed_roles`, `deleted_at`, `retention_until`) covered by unit security tests.
