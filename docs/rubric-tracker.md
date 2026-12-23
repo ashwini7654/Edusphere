@@ -29,7 +29,7 @@ Status legend: `[ ]` Not started · `[~]` Implemented (DB/infra persistence pend
 | 8 | **EdTech integrations** *(+ tool calling & MCP)* | Architecture | Sandbox adapters (video HMAC playback, storage presign checks, `.ics`/email outbox, payment idempotency + HMAC webhook) + `/api/v1/mcp/*` Zod-validated tool registry & tests | [x] |
 | 9 | **Docker LMS environment** *(+ containerized AI runtime)* | Architecture | Multi-stage non-root Dockerfiles (`api`, `web` standalone, `analytics`), `.dockerignore`, isolated Compose networks (`frontend_net`/`backend_net`), resource limits, healthchecks, externalized AI flags & docs | [x] |
 | 10 | **Git and course-content governance** *(+ versioned prompts)* | Code Quality / Docs | `.github/CODEOWNERS`, `.github/pull_request_template.md`, `docs/governance.md`, `promptRegistry.ts` (`1.0.0`/`1.1.0` + env rollback), `npm run eval:ai` golden suite & tests | [x] |
-| 11 | **LMS CI/CD** *(+ AI quality gates)* | Testing / Architecture | GitHub Actions workflow pending | [ ] |
+| 11 | **LMS CI/CD** *(+ AI quality gates)* | Testing / Architecture | `.github/workflows/ci.yml` (`node-checks`, `python-checks`, `security-and-compose`, `docker-build-check`, `eval:ai` gate) + `release.yml` + `docs/ci-cd.md` | [x] |
 | 12 | **Learning workflow testing** *(+ AI evaluation & regression)* | Testing & Error Handling | Vitest + Supertest (`apps/api`, 12 tests) & Vitest + RTL (`apps/web`, 17 tests); golden AI eval dataset pending | [~] |
 | 13 | **LMS API documentation** *(+ AI/agent tool docs)* | Docs & Demo | `docs/backend-api.md` created; OpenAPI/Swagger & Postman collection pending | [~] |
 | 14 | **LMS deployment** *(+ production AI observability)* | Architecture / Docs | Pending | [ ] |

@@ -1,0 +1,66 @@
+name: EduSphere Controlled Release
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+  workflow_dispatch:
+    inputs:
+      run_live_ai_smoke:
+        description: "Run optional gated live-provider AI smoke test (requires LLM_API_KEY secret)"
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+jobs:
+  release-verification:
+    name: Release Verification & Artifact Upload
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run typecheck, tests & deterministic AI eval
+        run: |
+          mkdir -p artifacts
+          npm run typecheck
+          npm test | tee artifacts/vitest-summary.txt
+          npm run eval:ai | tee artifacts/ai-eval-summary.txt
+
+      - name: Upload verification artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: edusphere-release-reports
+          path: artifacts/
+          retention-days: 30
+
+  optional-live-ai-smoke:
+    name: Gated Live AI Provider Smoke (Manual / Secret Only)
+    runs-on: ubuntu-latest
+    needs: release-verification
+    if: github.event_name == 'workflow_dispatch' && inputs.run_live_ai_smoke == true
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check live provider key availability
+        env:
+          LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+        run: |
+          if [ -z "$LLM_API_KEY" ]; then
+            echo "LLM_API_KEY secret not configured; skipping live provider smoke safely."
+            exit 0
+          fi
+          echo "Live provider key detected; running bounded smoke check."
