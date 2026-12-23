@@ -1,4 +1,4 @@
-"""FastAPI entrypoint for the EduSphere grading, CSV, analytics, and AI pipeline service."""
+"""FastAPI entrypoint for the EduSphere grading, CSV, analytics, and AI retrieval service."""
 
 from __future__ import annotations
 
@@ -6,13 +6,21 @@ from datetime import datetime, timezone
 import os
 from typing import Dict
 
-from fastapi import FastAPI, HTTPException
+from fastapi import Depends, FastAPI, HTTPException
 from pydantic import BaseModel
 
 from app.ai_pipeline import (
     PipelineIngestRequest,
     PipelineIngestResult,
     run_ingestion_pipeline,
+)
+from app.analytics import (
+    CohortAnalyticsRequest,
+    CohortAnalyticsResponse,
+    LearnerRecordInput,
+    LearnerRiskSummary,
+    compute_cohort_analytics,
+    compute_learner_summary,
 )
 from app.csv_import import CsvImportReport, CsvImportRequest, import_csv
 from app.grading import (
@@ -25,6 +33,16 @@ from app.grading import (
     aggregate_rubric,
     grade_mcq,
     prepare_certificate_payload,
+)
+from app.retrieval_service import (
+    DeterministicMockLlmClient,
+    InMemoryVectorRetriever,
+    RateLimitExceededError,
+    RetrievalOrchestrator,
+    RetrieveAndAnswerRequest,
+    RetrieveAndAnswerResponse,
+    ServiceMetrics,
+    SlidingWindowRateLimiter,
 )
 
 
@@ -43,12 +61,36 @@ class ReadyResponse(BaseModel):
     timestamp: str
 
 
+# Default DI singletons (overridable in tests via app.dependency_overrides)
+_metrics = ServiceMetrics()
+_retriever = InMemoryVectorRetriever()
+_llm_client = DeterministicMockLlmClient(model=os.getenv("AI_MODEL", "edusphere-mock-v1"))
+_rate_limiter = SlidingWindowRateLimiter(
+    max_requests=int(os.getenv("AI_RATE_LIMIT_MAX", "30")),
+    window_seconds=float(os.getenv("AI_RATE_LIMIT_WINDOW_SEC", "60")),
+)
+_orchestrator = RetrievalOrchestrator(
+    retriever=_retriever,
+    llm_client=_llm_client,
+    metrics=_metrics,
+    rate_limiter=_rate_limiter,
+)
+
+
+def get_metrics() -> ServiceMetrics:
+    return _metrics
+
+
+def get_orchestrator() -> RetrievalOrchestrator:
+    return _orchestrator
+
+
 app = FastAPI(
-    title="EduSphere Grading, Analytics & AI Pipeline Service",
-    version="0.2.0",
+    title="EduSphere Grading, Analytics & AI Retrieval Service",
+    version="0.3.0",
     description=(
-        "Internal stateless service for deterministic MCQ grading, rubric score aggregation, "
-        "safe CSV imports, certificate payload preparation, and the AI knowledge pipeline."
+        "Internal stateless service for deterministic grading, safe CSV imports, "
+        "cohort analytics, at-risk rules, AI knowledge ingestion, and grounded retrieval."
     ),
 )
 
@@ -125,3 +167,50 @@ def certificates_prepare(payload: CertificatePrepareRequest) -> CertificatePrepa
 def pipeline_ingest(payload: PipelineIngestRequest) -> PipelineIngestResult:
     """Run idempotent normalization, deduplication, chunking, and 384-dim embedding pipeline."""
     return run_ingestion_pipeline(payload)
+
+
+@app.post(
+    "/api/v1/analytics/cohort",
+    response_model=CohortAnalyticsResponse,
+    tags=["analytics"],
+)
+def analytics_cohort(payload: CohortAnalyticsRequest) -> CohortAnalyticsResponse:
+    """Compute course completion, cohort stats, and transparent at-risk flags."""
+    try:
+        return compute_cohort_analytics(payload)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.post(
+    "/api/v1/analytics/learner",
+    response_model=LearnerRiskSummary,
+    tags=["analytics"],
+)
+def analytics_learner(payload: LearnerRecordInput) -> LearnerRiskSummary:
+    """Compute individual learner progress and transparent risk explanation."""
+    return compute_learner_summary(payload)
+
+
+@app.post(
+    "/api/v1/ai/retrieve-and-answer",
+    response_model=RetrieveAndAnswerResponse,
+    tags=["ai-retrieval"],
+)
+async def ai_retrieve_and_answer(
+    payload: RetrieveAndAnswerRequest,
+    orchestrator: RetrievalOrchestrator = Depends(get_orchestrator),
+) -> RetrieveAndAnswerResponse:
+    """Tenant/role-filtered grounded Q&A with evidence metadata, confidence, and fallback."""
+    try:
+        return await orchestrator.answer(payload)
+    except RateLimitExceededError as exc:
+        raise HTTPException(status_code=429, detail=str(exc)) from exc
+
+
+@app.get("/api/v1/metrics", tags=["ops"])
+def service_metrics(
+    metrics: ServiceMetrics = Depends(get_metrics),
+) -> Dict[str, object]:
+    """Return structured operational counters without leaking raw prompt content."""
+    return metrics.snapshot()

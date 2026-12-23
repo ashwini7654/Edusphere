@@ -1,0 +1,57 @@
+{
+  "course_id": "cloud-foundations",
+  "cohort_name": "Winter 2026 — Cohort A",
+  "passing_score_percent": 70,
+  "learners": [
+    {
+      "learner_id": "usr-201",
+      "learner_label": "Learner #201 (Demo)",
+      "lessons_completed": 3,
+      "lessons_required": 3,
+      "average_score_percent": 92.0,
+      "assessment_passed": true,
+      "overdue_assignments": 0,
+      "days_since_last_activity": 1
+    },
+    {
+      "learner_id": "usr-202",
+      "learner_label": "Learner #202 (Demo)",
+      "lessons_completed": 3,
+      "lessons_required": 3,
+      "average_score_percent": 78.5,
+      "assessment_passed": true,
+      "overdue_assignments": 0,
+      "days_since_last_activity": 3
+    },
+    {
+      "learner_id": "usr-203",
+      "learner_label": "Learner #203 (Demo)",
+      "lessons_completed": 2,
+      "lessons_required": 3,
+      "average_score_percent": 71.0,
+      "assessment_passed": false,
+      "overdue_assignments": 1,
+      "days_since_last_activity": 8
+    },
+    {
+      "learner_id": "usr-204",
+      "learner_label": "Learner #204 (Demo)",
+      "lessons_completed": 1,
+      "lessons_required": 3,
+      "average_score_percent": 58.0,
+      "assessment_passed": false,
+      "overdue_assignments": 1,
+      "days_since_last_activity": 10
+    },
+    {
+      "learner_id": "usr-205",
+      "learner_label": "Learner #205 (Demo)",
+      "lessons_completed": 0,
+      "lessons_required": 3,
+      "average_score_percent": 40.0,
+      "assessment_passed": false,
+      "overdue_assignments": 2,
+      "days_since_last_activity": 19
+    }
+  ]
+}
