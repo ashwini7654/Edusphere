@@ -1,6 +1,12 @@
 import type { AppConfig } from "../../config/env";
 import { serviceUnavailable } from "../../lib/errors";
 import type { InMemoryStore } from "../../lib/store";
+import type { Role } from "../../types/domain";
+import {
+  assertSafePrompt,
+  redactSensitiveData,
+  sanitizeModelOutput,
+} from "./guardrails";
 import { PROMPT_TEMPLATES } from "./prompts";
 import { MockAiProvider, type AiProvider } from "./provider";
 import {
@@ -9,6 +15,7 @@ import {
   type AiAssistResponse,
   type AiCitationOutput,
 } from "./schemas";
+import { authorizeAiToolCall } from "./toolAllowlist";
 
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -32,6 +39,7 @@ export class AiService {
       model: this.provider.model,
       timeoutMs: this.config.aiTimeoutMs,
       maxRetries: this.config.aiMaxRetries,
+      rateLimitMax: this.config.aiRateLimitMax,
       status: this.config.aiEnabled ? "available" : "disabled",
     };
   }
@@ -85,7 +93,7 @@ export class AiService {
 
   async assist(
     request: AiAssistRequest,
-    meta: { requestId: string; userId?: string },
+    meta: { requestId: string; userId?: string; role?: Role; tenantId?: string },
   ): Promise<AiAssistResponse> {
     if (!this.config.aiEnabled) {
       throw serviceUnavailable(
@@ -93,6 +101,23 @@ export class AiService {
         "AI assistant is currently disabled. All core LMS workflows remain available.",
       );
     }
+
+    // 1. Block direct prompt injection & system prompt exfiltration attempts
+    assertSafePrompt(request.prompt);
+
+    // 2. Enforce explicit tool allowlist & role scope if a tool is requested
+    const callerRole: Role = meta.role ?? "learner";
+    let authorizedToolName: string | undefined;
+    let approvalRequired = false;
+    if (request.requestedTool) {
+      const tool = authorizeAiToolCall(request.requestedTool, callerRole);
+      authorizedToolName = tool.name;
+      approvalRequired = tool.requiresApproval;
+    }
+
+    // 3. Redact PII/secrets prior to calling provider or emitting metadata logs
+    const sanitizedPrompt = redactSensitiveData(request.prompt);
+    const hadRedactions = sanitizedPrompt !== request.prompt;
 
     const template = PROMPT_TEMPLATES[request.surface] ?? PROMPT_TEMPLATES.general;
     const context = this.resolveContext(request);
@@ -110,7 +135,7 @@ export class AiService {
       try {
         const raw = await this.provider.generate({
           systemPrompt: template.system,
-          userPrompt: template.renderUser(request.prompt, context.label),
+          userPrompt: template.renderUser(sanitizedPrompt, context.label),
           promptVersion: template.version,
           surface: request.surface,
           contextTitle: context.label,
@@ -118,14 +143,23 @@ export class AiService {
           signal: controller.signal,
         });
 
+        const outputCheck = sanitizeModelOutput(
+          raw.answer,
+          meta.tenantId ?? "tenant-orion",
+        );
+
         const validated = aiAssistResponseSchema.parse({
           ...raw,
+          answer: outputCheck.safeText,
           promptVersion: template.version,
+          toolUsed: authorizedToolName,
+          approvalRequired,
+          redactedOutput: outputCheck.redacted,
         });
 
-        // Metadata-only log: never log raw user prompts, PII, or secrets
+        // Metadata-only log: never log raw user prompts, emails, tokens, or secrets
         console.info(
-          `[ai] requestId=${meta.requestId} surface=${request.surface} provider=${validated.provider} model=${validated.model} promptVersion=${template.version} attempt=${attempt} latencyMs=${Date.now() - startTime} status=ok`,
+          `[ai] requestId=${meta.requestId} surface=${request.surface} provider=${validated.provider} model=${validated.model} promptVersion=${template.version} piiRedacted=${hadRedactions} outputRedacted=${outputCheck.redacted} attempt=${attempt} latencyMs=${Date.now() - startTime} status=ok`,
         );
 
         return validated;
@@ -141,7 +175,7 @@ export class AiService {
 
     const msg = lastError instanceof Error ? lastError.message : "Unknown provider error";
     console.warn(
-      `[ai] requestId=${meta.requestId} surface=${request.surface} provider=${this.provider.name} status=failed reason=${msg}`,
+      `[ai] requestId=${meta.requestId} surface=${request.surface} provider=${this.provider.name} status=failed reason=${redactSensitiveData(msg)}`,
     );
     throw serviceUnavailable(
       "AI_PROVIDER_ERROR",

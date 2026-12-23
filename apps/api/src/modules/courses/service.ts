@@ -1,7 +1,9 @@
 import crypto from "node:crypto";
 import { conflict, notFound } from "../../lib/errors";
+import { assertCourseOwnership } from "../../middleware/policy";
 import type { InMemoryStore } from "../../lib/store";
 import type { CourseRecord, CourseStatus, LessonRecord, Role, TopicRecord } from "../../types/domain";
+import type { AuthUser } from "../../types/express";
 
 const AUTHOR_ROLES: Role[] = ["course_author", "instructor", "admin"];
 
@@ -150,11 +152,13 @@ export class CoursesService {
       summary: string;
       prerequisiteCourseIds: string[];
     }>,
+    actor?: AuthUser,
   ): CourseRecord {
     const course = this.store.courses.get(courseId);
     if (!course) {
       throw notFound("COURSE_NOT_FOUND", `Course "${courseId}" not found`);
     }
+    if (actor) assertCourseOwnership(course, actor);
     if (patch.code !== undefined) course.code = patch.code.toUpperCase();
     if (patch.title !== undefined) course.title = patch.title;
     if (patch.category !== undefined) course.category = patch.category;
@@ -168,21 +172,27 @@ export class CoursesService {
     return course;
   }
 
-  setStatus(courseId: string, status: CourseStatus): CourseRecord {
+  setStatus(courseId: string, status: CourseStatus, actor?: AuthUser): CourseRecord {
     const course = this.store.courses.get(courseId);
     if (!course) {
       throw notFound("COURSE_NOT_FOUND", `Course "${courseId}" not found`);
     }
+    if (actor) assertCourseOwnership(course, actor);
     course.status = status;
     course.updatedAt = new Date().toISOString();
     return course;
   }
 
-  addTopic(courseId: string, input: { title: string; description: string }): TopicRecord {
+  addTopic(
+    courseId: string,
+    input: { title: string; description: string },
+    actor?: AuthUser,
+  ): TopicRecord {
     const course = this.store.courses.get(courseId);
     if (!course) {
       throw notFound("COURSE_NOT_FOUND", `Course "${courseId}" not found`);
     }
+    if (actor) assertCourseOwnership(course, actor);
     const topic: TopicRecord = {
       id: `topic-${crypto.randomUUID().slice(0, 8)}`,
       courseId,
@@ -208,11 +218,13 @@ export class CoursesService {
       keyTakeaways?: string[];
       prerequisiteLessonIds?: string[];
     },
+    actor?: AuthUser,
   ): LessonRecord {
     const course = this.store.courses.get(courseId);
     if (!course) {
       throw notFound("COURSE_NOT_FOUND", `Course "${courseId}" not found`);
     }
+    if (actor) assertCourseOwnership(course, actor);
     const topic = course.topics.find((t) => t.id === topicId);
     if (!topic) {
       throw notFound("TOPIC_NOT_FOUND", `Topic "${topicId}" not found in course`);

@@ -45,7 +45,7 @@ export class CoursesController {
 
   update = (req: Request, res: Response, next: NextFunction): void => {
     try {
-      const course = this.service.update(req.params.courseId, req.body);
+      const course = this.service.update(req.params.courseId, req.body, req.user);
       sendSuccess(res, course, 200);
     } catch (err) {
       next(err);
@@ -54,7 +54,11 @@ export class CoursesController {
 
   setStatus = (req: Request, res: Response, next: NextFunction): void => {
     try {
-      const course = this.service.setStatus(req.params.courseId, req.body.status);
+      const course = this.service.setStatus(
+        req.params.courseId,
+        req.body.status,
+        req.user,
+      );
       sendSuccess(res, course, 200);
     } catch (err) {
       next(err);
@@ -63,7 +67,7 @@ export class CoursesController {
 
   addTopic = (req: Request, res: Response, next: NextFunction): void => {
     try {
-      const topic = this.service.addTopic(req.params.courseId, req.body);
+      const topic = this.service.addTopic(req.params.courseId, req.body, req.user);
       sendSuccess(res, topic, 201);
     } catch (err) {
       next(err);
@@ -76,6 +80,7 @@ export class CoursesController {
         req.params.courseId,
         req.params.topicId,
         req.body,
+        req.user,
       );
       sendSuccess(res, lesson, 201);
     } catch (err) {

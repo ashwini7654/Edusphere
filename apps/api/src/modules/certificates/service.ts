@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
 import { conflict, notFound } from "../../lib/errors";
+import { assertEnrolled } from "../../middleware/policy";
 import type { InMemoryStore } from "../../lib/store";
 import type { CertificateRecord } from "../../types/domain";
 
@@ -65,6 +66,8 @@ export class CertificatesService {
     if (existing) {
       return existing;
     }
+
+    assertEnrolled(this.store, userId, courseId);
 
     const eligibility = this.checkEligibility(userId, courseId);
     if (!eligibility.eligible) {

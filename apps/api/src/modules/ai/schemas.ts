@@ -8,6 +8,7 @@ export const aiAssistRequestSchema = z.object({
     .default("general"),
   courseId: z.string().trim().min(1).optional(),
   lessonId: z.string().trim().min(1).optional(),
+  requestedTool: z.string().trim().min(1).max(64).optional(),
 });
 
 export const aiAssistResponseSchema = z.object({
@@ -22,6 +23,20 @@ export const aiAssistResponseSchema = z.object({
   model: z.string(),
   provider: z.string(),
   promptVersion: z.string(),
+  toolUsed: z.string().optional(),
+  approvalRequired: z.boolean().optional(),
+  redactedOutput: z.boolean().optional(),
+});
+
+export const createApprovalProposalSchema = z.object({
+  toolName: z.string().trim().min(1).max(64),
+  actionSummary: z.string().trim().min(5).max(500),
+  proposedPayload: z.record(z.unknown()).default({}),
+});
+
+export const approvalDecisionSchema = z.object({
+  decision: z.enum(["approved", "rejected"]),
+  decisionNote: z.string().trim().max(400).optional(),
 });
 
 export type AiAssistRequest = z.infer<typeof aiAssistRequestSchema>;
