@@ -1,0 +1,36 @@
+{
+  "dataset_version": "v1.0.0",
+  "provenance": "Synthetic EduSphere curriculum documents (no real PII)",
+  "documents": [
+    {
+      "document_id": "doc-cld-l1",
+      "tenant_id": "tenant-orion",
+      "source_type": "lesson",
+      "title": "Stateless Services & Horizontal Scaling",
+      "content": "Modern web tiers separate compute from durable state. By storing sessions and queues in dedicated services such as Redis and PostgreSQL, any replica can serve any incoming request safely during rolling deployments.",
+      "access_scope": "enrolled",
+      "allowed_roles": ["learner", "instructor", "course_author", "assessor", "admin"],
+      "version": 1
+    },
+    {
+      "document_id": "doc-sec-l1",
+      "tenant_id": "tenant-orion",
+      "source_type": "lesson",
+      "title": "Server-Side Policy Enforcement",
+      "content": "Frontend route guards improve usability, but callers can bypass browsers directly. Every protected read and mutation must enforce RBAC, enrollment ownership, prerequisite order, and attempt limits inside authoritative API transactions.",
+      "access_scope": "enrolled",
+      "allowed_roles": ["learner", "instructor", "course_author", "assessor", "admin"],
+      "version": 1
+    },
+    {
+      "document_id": "doc-author-policy",
+      "tenant_id": "tenant-orion",
+      "source_type": "policy",
+      "title": "Internal Rubric Calibration Guide",
+      "content": "Link each rubric criterion to observable learning outcomes and bounded point weights so grading remains consistent across assessors and moderations.",
+      "access_scope": "author_only",
+      "allowed_roles": ["course_author", "instructor", "admin"],
+      "version": 1
+    }
+  ]
+}

@@ -1,0 +1,4 @@
+question_id,prompt,correct_option_id,points
+q1,Why keep API handlers stateless?,b,2
+q2,Which probe verifies dependency health?,a,1
+q3,What pattern enables zero-downtime column migration?,b,2

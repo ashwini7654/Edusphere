@@ -23,7 +23,7 @@ Status legend: `[ ]` Not started · `[~]` Implemented (DB/infra persistence pend
 | 2 | **LMS backend APIs** *(+ LLM orchestration extension)* | Functional / Architecture | `apps/api` modular `/api/v1` REST APIs + `AiProvider`/`MockAiProvider`, versioned prompts, timeout/retry, `503 AI_DISABLED` | [~] |
 | 3 | **Learning data model** *(+ AI-ready pgvector retrieval)* | Architecture | Idempotent SQL migrations (`001`–`003`, 19 tables + `pgvector`), `DatabasePool`, transactional `migrate.ts`, tenant/role-aware retrieval + security tests | [~] |
 | 4 | **Learning authorization** *(+ AI security & responsible access)* | Functional / Security | Centralized `policy.ts` (`NOT_COURSE_OWNER`, `NOT_ENROLLED`, prereqs, attempts, certs), AI guardrails/redaction, tool allowlist, `429` rate limit, HITL approvals + threat model & security tests | [x] |
-| 5 | **Python grading and content utilities** *(+ AI data pipeline)* | Functional / Code Quality | FastAPI scaffold ready; MCQ/rubric/CSV & ingestion pipeline pending | [ ] |
+| 5 | **Python grading and content utilities** *(+ AI data pipeline)* | Functional / Code Quality | FastAPI endpoints (`/grading/mcq`, `/grading/rubric`, `/imports/csv`, `/certificates/prepare`, `/pipeline/ingest`), fixtures, 1,000-item benchmark, and pytest suite | [x] |
 | 6 | **FastAPI learning analytics** *(+ model/retrieval service)* | Architecture / Functional | FastAPI `/health` & `/ready` ready; cohort analytics & RAG endpoints pending | [ ] |
 | 7 | **Progress and assessment engine** *(+ stateful agentic workflow)* | Functional / Security | Server-enforced prerequisites (`409`), attempt caps (`409`), immutable submissions, cert eligibility (`409`); LangGraph-style workflow pending | [~] |
 | 8 | **EdTech integrations** *(+ tool calling & MCP)* | Architecture | Sandbox mocks documented; video/storage/payment sandboxes & MCP tools pending | [ ] |
@@ -50,5 +50,5 @@ Status reflects server-side enforcement in `apps/api` (in-memory store; PostgreS
 - [x] Zero hardcoded production secrets or real PII (`.env` gitignored; ephemeral dev/test JWT fallback).
 - [x] `helmet`, CORS with credentials, `HttpOnly` + `SameSite=Lax` cookies, `scrypt` + `timingSafeEqual` password verification.
 - [~] Parameterized SQL migrations & `pgvector` retrieval (`001`–`003` + `retrieveAuthorizedChunksPg`); live DB repository swap pending.
-- [ ] CSV formula-injection neutralization (`services/python-analytics`).
+- [x] CSV formula-injection neutralization (`sanitize_csv_cell` in `services/python-analytics/app/csv_import.py`).
 - [x] Tenant- and role-aware retrieval filters (`tenant_id`, `allowed_roles`, `deleted_at`, `retention_until`) covered by unit security tests.
