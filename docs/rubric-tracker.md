@@ -32,7 +32,7 @@ Status legend: `[ ]` Not started · `[~]` Implemented (DB/infra persistence pend
 | 11 | **LMS CI/CD** *(+ AI quality gates)* | Testing / Architecture | `.github/workflows/ci.yml` (`node-checks`, `python-checks`, `security-and-compose`, `docker-build-check`, `eval:ai` gate) + `release.yml` + `docs/ci-cd.md` | [x] |
 | 12 | **Learning workflow testing** *(+ AI evaluation & regression)* | Testing & Error Handling | `workflow-regression.test.ts` (grading, prereqs, attempts, deadlines, idempotency, cert forgery) + expanded 7-case `evalRunner.ts` (`eval:ai`) + `docs/testing-and-ai-eval.md` (with human rubric) | [x] |
 | 13 | **LMS API documentation** *(+ AI/agent tool docs)* | Docs & Demo | `docs/backend-api.md`, `docs/api/openapi.yaml` (OpenAPI 3.1.0), Postman collection + local environment, `docs/api/README.md` | [x] |
-| 14 | **LMS deployment** *(+ production AI observability)* | Architecture / Docs | Pending | [ ] |
+| 14 | **LMS deployment** *(+ production AI observability)* | Architecture / Docs | `observability/metrics.ts` (`GET /metrics` & `/api/v1/metrics` JSON + Prometheus), `/ready` degradation, `backup-db.sh`/`restore-db.sh`/`smoke-check.sh`, `docs/deployment-and-observability.md` & tests | [x] |
 | 15 | **LMS incident simulation** *(+ agentic incident response)* | Testing / Error Handling | Simulated AI outage + `503` degradation & `X-Request-Id` logging in place; formal RCA simulation pending | [ ] |
 
 ---
