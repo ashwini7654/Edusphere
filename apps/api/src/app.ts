@@ -6,6 +6,7 @@ import { loadConfig, type AppConfig } from "./config/env";
 import { createStore, type InMemoryStore } from "./lib/store";
 import { errorHandler, notFoundHandler } from "./middleware/errorHandler";
 import { requestIdMiddleware } from "./middleware/requestId";
+import { createAgentRouter } from "./modules/agent/routes";
 import { createAiRouter } from "./modules/ai/routes";
 import { createAssessmentsRouter } from "./modules/assessments/routes";
 import { createAssignmentsRouter } from "./modules/assignments/routes";
@@ -75,6 +76,7 @@ export function createApp(options: CreateAppOptions = {}): Express {
   v1.use("/certificates", createCertificatesRouter(store, config));
   v1.use("/notifications", createNotificationsRouter(store, config));
   v1.use("/ai", createAiRouter(store, config));
+  v1.use("/agent", createAgentRouter(store, config));
   app.use("/api/v1", v1);
 
   app.use(notFoundHandler);
