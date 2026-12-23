@@ -1,4 +1,4 @@
-# EduSphere (Orion LMS)
+# EduSphere
 
 **EduSphere** is a modular Learning Management, Course Authoring, and Assessment Platform designed around strict role boundaries, tamper-resistant assessment workflows, deterministic analytics, and retrieval-augmented study assistance.
 

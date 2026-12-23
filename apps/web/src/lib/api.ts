@@ -199,13 +199,15 @@ export async function signupWithApiOrMock(input: {
   displayName: string;
   email: string;
   password: string;
+  role?: Exclude<ApiRole, "admin">;
 }): Promise<{ user: UserProfile; accessToken: string | null; source: "api" | "demo-mock" }> {
+  const role: Exclude<ApiRole, "admin"> = input.role ?? "learner";
   if (USE_LIVE_API) {
     const data = await apiRequest<{ user: RawApiUser; accessToken: string }>(
       "/auth/signup",
       {
         method: "POST",
-        body: JSON.stringify(input),
+        body: JSON.stringify({ ...input, role }),
       },
     );
     return {
@@ -217,10 +219,10 @@ export async function signupWithApiOrMock(input: {
 
   return {
     user: {
-      id: `learner-${Date.now()}`,
+      id: `${role}-${Date.now()}`,
       email: input.email.trim().toLowerCase(),
       displayName: input.displayName.trim(),
-      role: "Learner",
+      role: API_ROLE_TO_LABEL[role] ?? "Learner",
       bio: "",
       timezone: "UTC",
       notificationPrefs: {

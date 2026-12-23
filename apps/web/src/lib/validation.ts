@@ -5,6 +5,15 @@ export const loginSchema = z.object({
   password: z.string().min(1, "Password is required."),
 });
 
+export const SELF_SIGNUP_ROLES = [
+  "learner",
+  "instructor",
+  "course_author",
+  "assessor",
+] as const;
+
+export type SelfSignupRole = (typeof SELF_SIGNUP_ROLES)[number];
+
 export const signupSchema = z
   .object({
     fullName: z
@@ -13,6 +22,7 @@ export const signupSchema = z
       .min(2, "Full name must be at least 2 characters.")
       .max(80, "Full name must be 80 characters or fewer."),
     email: z.string().trim().email("Enter a valid email address."),
+    role: z.enum(SELF_SIGNUP_ROLES).default("learner"),
     password: z
       .string()
       .min(8, "Password must be at least 8 characters.")

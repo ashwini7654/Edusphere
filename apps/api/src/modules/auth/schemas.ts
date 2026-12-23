@@ -12,7 +12,8 @@ export const signupSchema = z.object({
     .trim()
     .min(2, "Display name must be at least 2 characters")
     .max(80, "Display name cannot exceed 80 characters"),
-  // Allowed optionally so we can explicitly reject privilege escalation attempts with 403.
+  // Optional role: 'learner' | 'instructor' | 'course_author' | 'assessor' allowed on signup.
+  // 'admin' is parsed here so AuthService can explicitly reject it with 403 PRIVILEGE_ESCALATION_BLOCKED.
   role: z.enum(ALL_ROLES as [string, ...string[]]).optional(),
 });
 

@@ -10,7 +10,7 @@ import type {
 } from "@/types/lms";
 
 /**
- * Synthetic demo/sandbox data for EduSphere (Orion LMS).
+ * Synthetic demo/sandbox data for EduSphere.
  * All identifiers, learner labels, deadlines, and metrics are fictional.
  */
 export const DEMO_DATA_NOTICE =
@@ -461,7 +461,7 @@ export const INITIAL_CERTIFICATES: EarnedCertificate[] = [
   {
     id: "cert-1",
     courseId: "cloud-foundations",
-    courseTitle: "Orientation: Orion LMS Foundations",
+    courseTitle: "Orientation: EduSphere Foundations",
     issuedAt: "2026-12-10",
     verificationCode: "EDU-DEMO-9042-K7",
     status: "Issued",
