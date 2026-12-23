@@ -1,0 +1,14 @@
+{
+  "assessment_id": "cld-quiz-1",
+  "passing_score_percent": 70,
+  "answer_key": [
+    { "question_id": "q1", "correct_option_id": "b", "points": 2 },
+    { "question_id": "q2", "correct_option_id": "a", "points": 1 },
+    { "question_id": "q3", "correct_option_id": "b", "points": 2 }
+  ],
+  "responses": {
+    "q1": "b",
+    "q2": "a",
+    "q3": "c"
+  }
+}
