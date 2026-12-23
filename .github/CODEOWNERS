@@ -1,0 +1,28 @@
+# EduSphere Repository Ownership
+
+# Default repository owners
+* @edusphere-maintainers
+
+# Core Express API & business invariants
+/apps/api/src/ @edusphere-backend-owners
+/apps/api/src/middleware/policy.ts @edusphere-security-owners @edusphere-backend-owners
+/apps/api/src/modules/engine/ @edusphere-security-owners @edusphere-backend-owners
+
+# PostgreSQL & pgvector migrations
+/apps/api/db/migrations/ @edusphere-db-owners @edusphere-backend-owners
+
+# Next.js frontend
+/apps/web/ @edusphere-frontend-owners
+
+# Python FastAPI grading, analytics & pipeline
+/services/python-analytics/ @edusphere-python-owners
+
+# AI prompts, guardrails, agent workflows & MCP tools
+/apps/api/src/modules/ai/ @edusphere-ai-owners @edusphere-security-owners
+/apps/api/src/modules/agent/ @edusphere-ai-owners @edusphere-backend-owners
+/apps/api/src/modules/mcp/ @edusphere-ai-owners @edusphere-security-owners
+
+# Infrastructure, Docker & GitHub governance
+/infra/ @edusphere-devops-owners
+/.github/ @edusphere-maintainers
+/docs/ @edusphere-maintainers
