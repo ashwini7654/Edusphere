@@ -18,6 +18,8 @@ export interface AppConfig {
   aiMaxRetries: number;
   aiRateLimitMax: number;
   aiRateLimitWindowMs: number;
+  integrationWebhookSecret: string;
+  integrationSigningSecret: string;
 }
 
 const parsePositiveInt = (raw: string | undefined, fallback: number): number => {
@@ -38,6 +40,8 @@ const parseBool = (raw: string | undefined, fallback: boolean): boolean => {
 // Ephemeral dev/test signing keys avoid hardcoding secrets in source control.
 const ephemeralAccessSecret = crypto.randomBytes(32).toString("hex");
 const ephemeralRefreshSecret = crypto.randomBytes(32).toString("hex");
+const ephemeralWebhookSecret = crypto.randomBytes(32).toString("hex");
+const ephemeralSigningSecret = crypto.randomBytes(32).toString("hex");
 
 export function loadConfig(overrides: Partial<AppConfig> = {}): AppConfig {
   const base: AppConfig = {
@@ -59,6 +63,8 @@ export function loadConfig(overrides: Partial<AppConfig> = {}): AppConfig {
     aiMaxRetries: parseNonNegativeInt(process.env.AI_MAX_RETRIES, 2),
     aiRateLimitMax: parsePositiveInt(process.env.AI_RATE_LIMIT_MAX, 30),
     aiRateLimitWindowMs: parsePositiveInt(process.env.AI_RATE_LIMIT_WINDOW_MS, 60_000),
+    integrationWebhookSecret: process.env.WEBHOOK_SECRET || ephemeralWebhookSecret,
+    integrationSigningSecret: process.env.MEDIA_SIGNING_SECRET || ephemeralSigningSecret,
   };
 
   return { ...base, ...overrides };
