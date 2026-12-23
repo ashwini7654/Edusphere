@@ -5,6 +5,13 @@ export type UserRole =
   | "Assessor"
   | "Administrator";
 
+export type ApiRole =
+  | "learner"
+  | "instructor"
+  | "course_author"
+  | "assessor"
+  | "admin";
+
 export const ALL_ROLES: UserRole[] = [
   "Learner",
   "Instructor",
@@ -12,6 +19,41 @@ export const ALL_ROLES: UserRole[] = [
   "Assessor",
   "Administrator",
 ];
+
+export const API_ROLE_TO_LABEL: Record<ApiRole, UserRole> = {
+  learner: "Learner",
+  instructor: "Instructor",
+  course_author: "Course Author",
+  assessor: "Assessor",
+  admin: "Administrator",
+};
+
+export interface NotificationPrefs {
+  deadlines: boolean;
+  grades: boolean;
+  certificates: boolean;
+  announcements: boolean;
+}
+
+export interface UserProfile {
+  id: string;
+  email: string;
+  displayName: string;
+  role: UserRole;
+  bio: string;
+  timezone: string;
+  notificationPrefs: NotificationPrefs;
+}
+
+export interface NotificationItem {
+  id: string;
+  type: "deadline" | "grade_posted" | "certificate_issued" | "enrollment" | "system";
+  title: string;
+  message: string;
+  link?: string;
+  read: boolean;
+  createdAt: string;
+}
 
 export type CourseStatus = "draft" | "published";
 export type DifficultyLevel = "Beginner" | "Intermediate" | "Advanced";
@@ -112,7 +154,6 @@ export interface AssessmentAttemptSummary {
   totalQuestions: number;
   scorePercent: number;
   passed: boolean;
-  /** Safe receipt ID without exposing question answer keys. */
   receiptId: string;
 }
 
@@ -146,9 +187,12 @@ export interface RecentGrade {
 export interface EarnedCertificate {
   id: string;
   courseId: string;
+  courseCode?: string;
   courseTitle: string;
+  learnerName?: string;
   issuedAt: string;
   verificationCode: string;
+  scorePercent?: number;
   status: "Issued" | "Pending Eligibility" | "Revoked";
 }
 

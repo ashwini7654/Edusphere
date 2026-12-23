@@ -1,27 +1,47 @@
 import type { NextFunction, Request, Response } from "express";
+import { AppError } from "../lib/errors";
+import { sendError } from "../lib/response";
 
 export function notFoundHandler(req: Request, res: Response): void {
-  res.status(404).json({
-    error: {
-      code: "NOT_FOUND",
-      message: `Route ${req.method} ${req.originalUrl} not found`,
-    },
-  });
+  sendError(
+    res,
+    404,
+    "NOT_FOUND",
+    `Route ${req.method} ${req.originalUrl} not found`,
+  );
 }
 
 export function errorHandler(
-  err: Error,
-  _req: Request,
+  err: unknown,
+  req: Request,
   res: Response,
   _next: NextFunction,
 ): void {
-  const isProd = process.env.NODE_ENV === "production";
-  console.error("[api] unhandled error:", err.message);
+  if (err instanceof AppError) {
+    sendError(res, err.statusCode, err.code, err.message, err.details);
+    return;
+  }
 
-  res.status(500).json({
-    error: {
-      code: "INTERNAL_SERVER_ERROR",
-      message: isProd ? "An unexpected error occurred" : err.message,
-    },
-  });
+  // Handle malformed JSON bodies safely
+  if (
+    err instanceof SyntaxError &&
+    "status" in err &&
+    (err as { status?: number }).status === 400
+  ) {
+    sendError(res, 400, "INVALID_JSON", "Malformed JSON request body");
+    return;
+  }
+
+  // Log minimal metadata only — never leak stack traces or secrets to clients
+  const message = err instanceof Error ? err.message : "Unknown error";
+  console.error(
+    `[api] unhandled error requestId=${req.requestId ?? "unknown"} method=${req.method} path=${req.path} msg=${message}`,
+  );
+
+  sendError(
+    res,
+    500,
+    "INTERNAL_SERVER_ERROR",
+    "An unexpected error occurred",
+  );
 }

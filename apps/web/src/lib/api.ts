@@ -1,17 +1,64 @@
-import type {
-  AiCitation,
-  AiContextInfo,
-  ApiMeta,
-  Assessment,
-  AssessmentAttemptSummary,
-  Course,
+import {
+  API_ROLE_TO_LABEL,
+  type AiCitation,
+  type AiContextInfo,
+  type ApiMeta,
+  type ApiRole,
+  type Assessment,
+  type AssessmentAttemptSummary,
+  type Course,
+  type UserProfile,
+  type UserRole,
 } from "@/types/lms";
 
 export const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
 
+export const API_V1_URL = `${API_BASE_URL.replace(/\/$/, "")}/api/v1`;
+
+export const USE_LIVE_API = process.env.NEXT_PUBLIC_USE_LIVE_API === "true";
+
 export const AI_PROVIDER_MODE =
   process.env.NEXT_PUBLIC_AI_PROVIDER ?? "mock";
+
+/** Local-only sandbox accounts matching apps/api seeds. */
+export const LOCAL_DEMO_ACCOUNTS: Array<{
+  role: UserRole;
+  displayName: string;
+  email: string;
+  password: string;
+}> = [
+  {
+    role: "Learner",
+    displayName: "Maya Lin",
+    email: "learner@edusphere.local",
+    password: "EduLearner!2026",
+  },
+  {
+    role: "Instructor",
+    displayName: "Dr. Daniel Okafor",
+    email: "instructor@edusphere.local",
+    password: "EduInstructor!2026",
+  },
+  {
+    role: "Course Author",
+    displayName: "Priya Nair",
+    email: "author@edusphere.local",
+    password: "EduAuthor!2026",
+  },
+  {
+    role: "Assessor",
+    displayName: "Tomasz Nowak",
+    email: "assessor@edusphere.local",
+    password: "EduAssessor!2026",
+  },
+  {
+    role: "Administrator",
+    displayName: "Claire Bennett",
+    email: "admin@edusphere.local",
+    password: "EduAdmin!2026",
+  },
+];
 
 /**
  * Sandbox-only scoring lookup used strictly when running against the local mock fallback.
@@ -37,29 +84,155 @@ function makeMeta(source: "demo-mock" | "api" = "demo-mock"): ApiMeta {
   };
 }
 
-/**
- * Helper ready to wire to Express (`apps/api`) once backend endpoints exist.
- * Currently falls back transparently to deterministic sandbox data and tags responses.
- */
+export async function apiRequest<T>(
+  path: string,
+  options: RequestInit & { accessToken?: string | null } = {},
+): Promise<T> {
+  const { accessToken, headers, ...rest } = options;
+  const response = await fetch(`${API_V1_URL}${path}`, {
+    ...rest,
+    credentials: "include",
+    headers: {
+      "Content-Type": "application/json",
+      ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
+      ...(headers ?? {}),
+    },
+  });
+
+  const body = (await response.json().catch(() => ({}))) as {
+    data?: T;
+    error?: { code?: string; message?: string };
+  };
+
+  if (!response.ok) {
+    throw new Error(body.error?.message ?? `Request failed (${response.status})`);
+  }
+
+  return (body.data ?? body) as T;
+}
+
 export async function fetchApiWithFallback<T>(
   path: string,
   fallback: () => T,
+  accessToken?: string | null,
 ): Promise<ApiResult<T>> {
-  const useLiveApi = process.env.NEXT_PUBLIC_USE_LIVE_API === "true";
-
-  if (useLiveApi) {
-    const response = await fetch(`${API_BASE_URL}${path}`, {
-      headers: { "Content-Type": "application/json" },
-      credentials: "include",
-    });
-    if (!response.ok) {
-      throw new Error(`API request failed (${response.status})`);
-    }
-    const data = (await response.json()) as T;
+  if (USE_LIVE_API) {
+    const data = await apiRequest<T>(path, { accessToken });
     return { data, meta: makeMeta("api") };
   }
-
   return { data: fallback(), meta: makeMeta("demo-mock") };
+}
+
+interface RawApiUser {
+  id: string;
+  email: string;
+  displayName: string;
+  role: ApiRole;
+  bio?: string;
+  timezone?: string;
+  notificationPrefs?: UserProfile["notificationPrefs"];
+}
+
+function mapApiUser(raw: RawApiUser): UserProfile {
+  return {
+    id: raw.id,
+    email: raw.email,
+    displayName: raw.displayName,
+    role: API_ROLE_TO_LABEL[raw.role] ?? "Learner",
+    bio: raw.bio ?? "",
+    timezone: raw.timezone ?? "UTC",
+    notificationPrefs: raw.notificationPrefs ?? {
+      deadlines: true,
+      grades: true,
+      certificates: true,
+      announcements: false,
+    },
+  };
+}
+
+export async function loginWithApiOrMock(
+  email: string,
+  password: string,
+): Promise<{ user: UserProfile; accessToken: string | null; source: "api" | "demo-mock" }> {
+  if (USE_LIVE_API) {
+    const data = await apiRequest<{ user: RawApiUser; accessToken: string }>(
+      "/auth/login",
+      {
+        method: "POST",
+        body: JSON.stringify({ email, password }),
+      },
+    );
+    return {
+      user: mapApiUser(data.user),
+      accessToken: data.accessToken,
+      source: "api",
+    };
+  }
+
+  const normalized = email.trim().toLowerCase();
+  const matched = LOCAL_DEMO_ACCOUNTS.find((a) => a.email === normalized);
+  if (!matched || matched.password !== password) {
+    throw new Error("Invalid email or password. Use a demo account below or create a new account.");
+  }
+
+  return {
+    user: {
+      id: `demo-${matched.role.toLowerCase().replace(/\s+/g, "-")}`,
+      email: matched.email,
+      displayName: matched.displayName,
+      role: matched.role,
+      bio: `${matched.role} sandbox account`,
+      timezone: "UTC",
+      notificationPrefs: {
+        deadlines: true,
+        grades: true,
+        certificates: true,
+        announcements: false,
+      },
+    },
+    accessToken: null,
+    source: "demo-mock",
+  };
+}
+
+export async function signupWithApiOrMock(input: {
+  displayName: string;
+  email: string;
+  password: string;
+}): Promise<{ user: UserProfile; accessToken: string | null; source: "api" | "demo-mock" }> {
+  if (USE_LIVE_API) {
+    const data = await apiRequest<{ user: RawApiUser; accessToken: string }>(
+      "/auth/signup",
+      {
+        method: "POST",
+        body: JSON.stringify(input),
+      },
+    );
+    return {
+      user: mapApiUser(data.user),
+      accessToken: data.accessToken,
+      source: "api",
+    };
+  }
+
+  return {
+    user: {
+      id: `learner-${Date.now()}`,
+      email: input.email.trim().toLowerCase(),
+      displayName: input.displayName.trim(),
+      role: "Learner",
+      bio: "",
+      timezone: "UTC",
+      notificationPrefs: {
+        deadlines: true,
+        grades: true,
+        certificates: true,
+        announcements: false,
+      },
+    },
+    accessToken: null,
+    source: "demo-mock",
+  };
 }
 
 export function evaluateAssessmentAttemptDemo(
@@ -75,7 +248,6 @@ export function evaluateAssessmentAttemptDemo(
   const correctCount = assessment.questions.reduce((acc, q) => {
     const expected = DEMO_ONLY_EXPECTED_ANSWERS[q.id];
     if (!expected) {
-      // For newly authored demo assessments without backend keys, score based on completion.
       return answers[q.id] ? acc + 1 : acc;
     }
     return answers[q.id] === expected ? acc + 1 : acc;
@@ -220,10 +392,6 @@ function composeMockAiAnswer(prompt: string, context: AiContextInfo): string {
   ].join(" ");
 }
 
-/**
- * Progressive streaming-style simulation with AbortController support.
- * When AI_PROVIDER is configured to a real backend later, swap this body to SSE/fetch.
- */
 export async function streamMockAiResponse({
   prompt,
   context,

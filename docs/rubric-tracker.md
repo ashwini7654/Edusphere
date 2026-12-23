@@ -4,60 +4,51 @@
 
 | Category | Weight | Status |
 | :--- | :---: | :--- |
-| **Functional Completeness** | 30 | In Progress (Frontend UI implemented; backend pending) |
-| **Architecture & System Design** | 25 | In Progress (Monorepo + modular web layer complete) |
-| **Code Quality & Maintainability** | 15 | In Progress (Typed UI, Zod schemas, modular views) |
-| **Testing & Error Handling** | 15 | In Progress (Vitest + RTL suite for `apps/web`) |
-| **Documentation & Demo Readiness** | 15 | In Progress (`docs/architecture.md`, `docs/web-frontend.md`) |
+| **Functional Completeness** | 30 | Active (`apps/web` + modular `/api/v1` REST APIs with in-memory store) |
+| **Architecture & System Design** | 25 | Active (Layered Express modules, provider-agnostic AI, Next.js App Router) |
+| **Code Quality & Maintainability** | 15 | Active (Strict TS, Zod DTOs, uniform envelopes, `X-Request-Id`) |
+| **Testing & Error Handling** | 15 | Active (Vitest + Supertest for `apps/api`, Vitest + RTL for `apps/web`) |
+| **Documentation & Demo Readiness** | 15 | Active (`architecture.md`, `web-frontend.md`, `backend-api.md`) |
 | **Total** | **100** | — |
 
 ---
 
 ## 2. 15 Mandatory Areas Mapped to the Rubric
 
-Status legend: `[ ]` Not started · `[~]` Frontend/scaffold ready (backend pending) · `[x]` Complete
+Status legend: `[ ]` Not started · `[~]` Implemented (DB/infra persistence pending) · `[x]` Complete
 
-| # | Mandatory Area | Primary Rubric Category | Planned Artifacts / Evidence | Status |
+| # | Handbook Area | Primary Rubric Category | Current Evidence | Status |
 | :---: | :--- | :--- | :--- | :---: |
-| 1 | **Authentication, Sessions & Token Lifecycle** | Functional / Architecture | Secure login/logout, hashed passwords, token rotation, HTTP-only cookies/JWT | [ ] |
-| 2 | **RBAC & Resource-Level Authorization** | Functional / Architecture | Role switcher & UI gates (`apps/web`); server-side middleware (`apps/api`) pending | [~] |
-| 3 | **Course Authoring, Modules & Versioning** | Functional | `/author/courses` builder UI + Zod modals; DB versioning pending | [~] |
-| 4 | **Catalog, Enrollment & Cohort Management** | Functional | `/courses` search/filter/enroll UI + `/dashboard`; DB transactions pending | [~] |
-| 5 | **Lesson Progression & Unlock Rules** | Functional / Security | Lesson player UI with visual locks; authoritative API enforcement pending | [~] |
-| 6 | **Question Bank & Assessment Authoring** | Functional | Add Assessment modal UI; server-side question banks & hidden keys pending | [~] |
-| 7 | **Timed Assessment Attempts & Submission** | Functional / Testing | `/courses/[courseId]/assessments/[assessmentId]` runner & confirmation; atomic server lock pending | [~] |
-| 8 | **Grading, Rubric Evaluation & Moderation** | Functional / Code Quality | Rubric preview + assignment form + pending queue UI; backend grading & revisions pending | [~] |
-| 9 | **Certificate Issuance & Public Verification** | Functional / Security | Earned certificates card & eligibility table UI; cryptographic issuance pending | [~] |
-| 10 | **CSV Import / Export Pipelines** | Architecture / Testing | FastAPI streaming validation, row-level errors, formula-injection sanitization | [ ] |
-| 11 | **Learning Analytics & Dashboards** | Functional / Architecture | `/admin/reports` cohort completion & at-risk UI; FastAPI compute pending | [~] |
-| 12 | **AI Study Assistant & RAG Retrieval** | Architecture / Functional | `AiAssistantPanel` (streaming mock, cancel, citations, feedback, outage fallback); `pgvector` backend pending | [~] |
-| 13 | **Async Jobs, Caching & Resilience** | Architecture / Error Handling | Frontend error/empty/fallback states; Redis + BullMQ workers pending | [~] |
-| 14 | **Automated Testing, Validation & Observability** | Testing & Error Handling / Code Quality | Vitest + RTL tests + Zod validation (`apps/web`); API & Python test suites pending | [~] |
-| 15 | **Documentation, Infra & Demo Polish** | Docs & Demo | `README.md`, `docs/architecture.md`, `docs/web-frontend.md`, `infra/docker-compose.yml`, synthetic seed data | [~] |
+| 1 | **LMS learner and author frontend** *(+ AI UX extension)* | Functional / Docs | `apps/web` routes (`/dashboard`, `/courses`, lesson player, assessment runner, assignment submit, `/author/courses`, `/admin/reports`, `/certificates`, `/settings`, `/login`, `/signup`) + `AiAssistantPanel` | [~] |
+| 2 | **LMS backend APIs** *(+ LLM orchestration extension)* | Functional / Architecture | `apps/api` modular `/api/v1` REST APIs + `AiProvider`/`MockAiProvider`, versioned prompts, timeout/retry, `503 AI_DISABLED` | [~] |
+| 3 | **Learning data model** *(+ AI-ready pgvector retrieval)* | Architecture | Repository-backed in-memory store implemented; PostgreSQL + `pgvector` schema/migrations pending | [ ] |
+| 4 | **Learning authorization** *(+ AI security & responsible access)* | Functional / Security | `scrypt`, JWT access + rotating refresh + `HttpOnly` cookies, `requireRole`, `403` privilege-escalation block; AI prompt-injection/approval tests pending | [~] |
+| 5 | **Python grading and content utilities** *(+ AI data pipeline)* | Functional / Code Quality | FastAPI scaffold ready; MCQ/rubric/CSV & ingestion pipeline pending | [ ] |
+| 6 | **FastAPI learning analytics** *(+ model/retrieval service)* | Architecture / Functional | FastAPI `/health` & `/ready` ready; cohort analytics & RAG endpoints pending | [ ] |
+| 7 | **Progress and assessment engine** *(+ stateful agentic workflow)* | Functional / Security | Server-enforced prerequisites (`409`), attempt caps (`409`), immutable submissions, cert eligibility (`409`); LangGraph-style workflow pending | [~] |
+| 8 | **EdTech integrations** *(+ tool calling & MCP)* | Architecture | Sandbox mocks documented; video/storage/payment sandboxes & MCP tools pending | [ ] |
+| 9 | **Docker LMS environment** *(+ containerized AI runtime)* | Architecture | `infra/docker-compose.yml` scaffold; Dockerfiles & full stack compose pending | [ ] |
+| 10 | **Git and course-content governance** *(+ versioned prompts)* | Code Quality / Docs | Feature branches (`dev` / `feat/*`), clean conventional commits, versioned `PROMPT_TEMPLATES` | [~] |
+| 11 | **LMS CI/CD** *(+ AI quality gates)* | Testing / Architecture | GitHub Actions workflow pending | [ ] |
+| 12 | **Learning workflow testing** *(+ AI evaluation & regression)* | Testing & Error Handling | Vitest + Supertest (`apps/api`, 12 tests) & Vitest + RTL (`apps/web`, 17 tests); golden AI eval dataset pending | [~] |
+| 13 | **LMS API documentation** *(+ AI/agent tool docs)* | Docs & Demo | `docs/backend-api.md` created; OpenAPI/Swagger & Postman collection pending | [~] |
+| 14 | **LMS deployment** *(+ production AI observability)* | Architecture / Docs | Pending | [ ] |
+| 15 | **LMS incident simulation** *(+ agentic incident response)* | Testing / Error Handling | Simulated AI outage + `503` degradation & `X-Request-Id` logging in place; formal RCA simulation pending | [ ] |
 
 ---
 
 ## 3. Capstone Security Invariants
 
-These invariants are **non-negotiable** and must be enforced server-side in `apps/api` (never trusted from client payloads or browser state) and covered by negative tests:
+Status reflects server-side enforcement in `apps/api` (in-memory store; PostgreSQL transactional locks pending):
 
-- [ ] **No unauthorized lesson unlock**
-  - Learners cannot access, stream, download, or mark complete any lesson whose prerequisites are unmet or whose course enrollment is inactive/unauthorized.
-  - Prerequisite evaluation executes against authoritative PostgreSQL records inside the request transaction. *(UI visual lock only in `apps/web`.)*
-- [ ] **No attempt limit bypass**
-  - Learners cannot start or submit assessment attempts beyond `max_attempts`, outside the availability window, or after the server-recorded expiration timestamp.
-  - Concurrent start/submit requests are serialized via DB transaction/locking and idempotency checks so race conditions cannot mint extra attempts.
-- [ ] **No grade tampering**
-  - Learners and unauthorized roles cannot submit, modify, or spoof scores, rubric weights, pass flags, or grading status fields (mass-assignment protection + strict DTO schemas).
-  - Answer keys are stripped from all learner-facing responses.
-  - Finalized grades are immutable in place; adjustments require an authorized Assessor/Admin role and produce an append-only audit entry with reason and actor ID.
-- [ ] **No fake certificate issuance**
-  - Certificates can only be issued by `apps/api` after server-side verification of enrollment, required lesson completions, and passing finalized grades.
-  - Certificate verification uses cryptographically signed/opaque server-stored tokens and checks revocation status; client-supplied PDFs, scores, or completion booleans are ignored.
+- [~] **No unauthorized lesson unlock** — `POST /api/v1/progress/complete` rejects unenrolled callers (`403`) and unmet prerequisites (`409 PREREQUISITE_NOT_MET`). *(Persistent DB transaction pending.)*
+- [~] **No attempt limit bypass** — `POST /api/v1/assessments/:id/attempts` enforces `maxAttempts` (`409 ATTEMPT_LIMIT_REACHED`); submitted attempts are immutable (`409 ATTEMPT_ALREADY_SUBMITTED`). *(Row locking in Postgres pending.)*
+- [~] **No grade tampering** — Answer keys stripped from learner responses; MCQ grading is deterministic server-side; assignment grading validates rubric criteria & max points (`assessor`/`instructor`/`admin` only).
+- [~] **No fake certificate issuance** — `POST /api/v1/certificates/issue` verifies lesson completion and passing assessments (`409 NOT_ELIGIBLE`); public verification checks server-stored records.
 
 ### Supporting Security Hygiene
-- [ ] Zero hardcoded secrets, API keys, or real PII anywhere in git history (`.env` gitignored; `.env.example` uses safe placeholders).
-- [ ] Parameterized SQL / ORM queries only; strict CORS, security headers, and rate limiting on auth/submission routes.
-- [ ] CSV exports neutralize leading formula characters (`=`, `+`, `-`, `@`, `\t`, `\r`).
-- [ ] Vector/RAG retrieval always filters by the caller's authorized `course_id` and published `version_id`.
-- [ ] Internal calls to `services/python-analytics` authenticate with `INTERNAL_SERVICE_TOKEN` and validate inputs/outputs with Pydantic.
+- [x] Zero hardcoded production secrets or real PII (`.env` gitignored; ephemeral dev/test JWT fallback).
+- [x] `helmet`, CORS with credentials, `HttpOnly` + `SameSite=Lax` cookies, `scrypt` + `timingSafeEqual` password verification.
+- [ ] Parameterized SQL / ORM migrations (`PostgreSQL + pgvector`).
+- [ ] CSV formula-injection neutralization (`services/python-analytics`).
+- [ ] ACL-scoped `pgvector` retrieval filters.
