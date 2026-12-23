@@ -1,0 +1,231 @@
+{
+  "info": {
+    "name": "EduSphere API (Local Sandbox)",
+    "description": "Postman collection for EduSphere Express API (/api/v1) and Python FastAPI service.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      { "key": "token", "value": "{{accessToken}}", "type": "string" }
+    ]
+  },
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Signup Learner",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/auth/signup",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"new.learner@edusphere.local\",\n  \"password\": \"StrongPassword!1\",\n  \"displayName\": \"Samira Rao\",\n  \"role\": \"learner\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Login (Auto-saves accessToken)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "if (body && body.data && body.data.accessToken) {",
+                  "  pm.environment.set('accessToken', body.data.accessToken);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"learner@edusphere.local\",\n  \"password\": \"EduLearner!2026\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Get Current Profile (/me)",
+          "request": { "method": "GET", "url": "{{baseUrl}}/auth/me" }
+        }
+      ]
+    },
+    {
+      "name": "Courses",
+      "item": [
+        {
+          "name": "List Courses",
+          "request": { "method": "GET", "url": "{{baseUrl}}/courses?page=1&limit=12" }
+        },
+        {
+          "name": "Get Course Detail",
+          "request": { "method": "GET", "url": "{{baseUrl}}/courses/{{courseId}}" }
+        }
+      ]
+    },
+    {
+      "name": "Progress",
+      "item": [
+        {
+          "name": "Get Course Progress",
+          "request": { "method": "GET", "url": "{{baseUrl}}/progress/{{courseId}}" }
+        },
+        {
+          "name": "Complete Lesson",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/progress/complete",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"courseId\": \"{{courseId}}\",\n  \"lessonId\": \"{{lessonId}}\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Assessments",
+      "item": [
+        {
+          "name": "Get Safe Assessment",
+          "request": { "method": "GET", "url": "{{baseUrl}}/assessments/{{assessmentId}}" }
+        },
+        {
+          "name": "Start Attempt",
+          "request": { "method": "POST", "url": "{{baseUrl}}/assessments/{{assessmentId}}/attempts" }
+        }
+      ]
+    },
+    {
+      "name": "Certificates",
+      "item": [
+        {
+          "name": "Issue Certificate",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/certificates/issue",
+            "body": { "mode": "raw", "raw": "{\n  \"courseId\": \"{{courseId}}\"\n}" }
+          }
+        },
+        {
+          "name": "Verify Certificate (Public)",
+          "request": { "method": "GET", "url": "{{baseUrl}}/certificates/verify/EDU-ORI-9042-K7" }
+        }
+      ]
+    },
+    {
+      "name": "AI & HITL",
+      "item": [
+        {
+          "name": "AI Assist",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/ai/assist",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"prompt\": \"Explain why stateless services help horizontal scaling.\",\n  \"surface\": \"lesson\",\n  \"courseId\": \"{{courseId}}\",\n  \"lessonId\": \"{{lessonId}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "List HITL Approvals",
+          "request": { "method": "GET", "url": "{{baseUrl}}/ai/approvals" }
+        }
+      ]
+    },
+    {
+      "name": "Agent Workflows",
+      "item": [
+        {
+          "name": "Start Course Publish Workflow",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/agent/workflows/course-publish",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"courseId\": \"authoring-studio-draft\",\n  \"idempotencyKey\": \"{{idempotencyKey}}\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Integrations",
+      "item": [
+        {
+          "name": "Get Signed Video Playback",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/integrations/video/{{courseId}}/{{lessonId}}/playback"
+          }
+        },
+        {
+          "name": "Presign Storage Upload",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/integrations/storage/presign",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fileName\": \"memo.pdf\",\n  \"contentType\": \"application/pdf\",\n  \"sizeBytes\": 102400\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "MCP Tools",
+      "item": [
+        {
+          "name": "List MCP Tools",
+          "request": { "method": "GET", "url": "{{baseUrl}}/mcp/tools" }
+        },
+        {
+          "name": "Call edusphere_search_courses",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/mcp/tools/call",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"toolName\": \"edusphere_search_courses\",\n  \"arguments\": { \"query\": \"cloud\", \"difficulty\": \"Beginner\" }\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Python FastAPI",
+      "item": [
+        {
+          "name": "Health Check",
+          "request": { "method": "GET", "url": "{{pythonUrl}}/health" }
+        },
+        {
+          "name": "Retrieve & Answer (Grounded RAG)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{pythonUrl}}/api/v1/ai/retrieve-and-answer",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tenant_id\": \"tenant-orion\",\n  \"role\": \"learner\",\n  \"query\": \"How does horizontal scaling work?\",\n  \"top_k\": 2\n}"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

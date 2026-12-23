@@ -1,0 +1,734 @@
+openapi: 3.1.0
+info:
+  title: EduSphere API
+  version: 1.0.0
+  description: |
+    Versioned REST API (`/api/v1`) for EduSphere — Learning Management, Course Authoring,
+    Assessment Engine, AI Orchestration, Stateful Agent Workflows, Sandbox Integrations, and MCP Tools.
+    Python FastAPI grading/analytics/RAG endpoints are exposed on the companion analytics server (`:8000`).
+servers:
+  - url: http://localhost:4000/api/v1
+    description: Express Core API (System of Record)
+  - url: http://localhost:8000
+    description: Python FastAPI Grading, Analytics & RAG Service
+
+security:
+  - BearerAuth: []
+  - CookieAuth: []
+
+tags:
+  - name: Auth
+  - name: Courses
+  - name: Enrollments
+  - name: Progress
+  - name: Assessments
+  - name: Assignments
+  - name: Certificates
+  - name: Notifications
+  - name: AI & HITL
+  - name: Agent Workflows
+  - name: Integrations
+  - name: MCP Tools
+  - name: Python Analytics
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+    CookieAuth:
+      type: apiKey
+      in: cookie
+      name: edusphere_access_token
+
+  schemas:
+    SuccessMeta:
+      type: object
+      properties:
+        requestId:
+          type: string
+        timestamp:
+          type: string
+          format: date-time
+    ErrorEnvelope:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message, requestId]
+          properties:
+            code:
+              type: string
+              example: PREREQUISITE_NOT_MET
+            message:
+              type: string
+            requestId:
+              type: string
+            details:
+              type: object
+              additionalProperties: true
+
+  responses:
+    BadRequest:
+      description: Validation or malformed input error
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorEnvelope"
+    Unauthorized:
+      description: Authentication required or invalid credentials/signature
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorEnvelope"
+    Forbidden:
+      description: Insufficient role, ownership violation, or disallowed tool/prompt
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorEnvelope"
+    NotFound:
+      description: Resource not found
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorEnvelope"
+    Conflict:
+      description: Business invariant conflict (duplicate enrollment, unmet prerequisite, attempt limit, ineligible cert)
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorEnvelope"
+    UnprocessableEntity:
+      description: Schema validation failure
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorEnvelope"
+    RateLimited:
+      description: Rate limit exceeded
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorEnvelope"
+    ServiceUnavailable:
+      description: AI provider disabled or temporarily unavailable
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorEnvelope"
+
+paths:
+  /auth/signup:
+    post:
+      tags: [Auth]
+      summary: Register a new user (learner, instructor, course_author, or assessor; admin blocked)
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password, displayName]
+              properties:
+                email: { type: string, format: email }
+                password: { type: string, minLength: 8 }
+                displayName: { type: string, minLength: 2 }
+                role:
+                  type: string
+                  enum: [learner, instructor, course_author, assessor]
+      responses:
+        "201": { description: User registered with JWT & HttpOnly cookies }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  /auth/login:
+    post:
+      tags: [Auth]
+      summary: Authenticate user and issue access + refresh tokens
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string, format: email }
+                password: { type: string }
+      responses:
+        "200": { description: Authenticated token bundle }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+
+  /auth/refresh:
+    post:
+      tags: [Auth]
+      summary: Rotate refresh token and issue new access token
+      security: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                refreshToken: { type: string }
+      responses:
+        "200": { description: Rotated token bundle }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+
+  /auth/logout:
+    post:
+      tags: [Auth]
+      summary: Revoke refresh token and clear auth cookies
+      responses:
+        "200": { description: Logged out }
+
+  /auth/me:
+    get:
+      tags: [Auth]
+      summary: Get current authenticated user profile
+      responses:
+        "200": { description: Current user profile }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+    patch:
+      tags: [Auth]
+      summary: Update current user profile and notification preferences
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                displayName: { type: string }
+                bio: { type: string }
+                timezone: { type: string }
+                notificationPrefs: { type: object }
+      responses:
+        "200": { description: Updated profile }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+
+  /courses:
+    get:
+      tags: [Courses]
+      summary: List, search, filter, and paginate courses
+      security: []
+      parameters:
+        - name: q
+          in: query
+          schema: { type: string }
+        - name: category
+          in: query
+          schema: { type: string }
+        - name: difficulty
+          in: query
+          schema: { type: string, enum: [Beginner, Intermediate, Advanced] }
+        - name: page
+          in: query
+          schema: { type: integer, default: 1 }
+        - name: limit
+          in: query
+          schema: { type: integer, default: 12 }
+      responses:
+        "200": { description: Paginated courses list }
+    post:
+      tags: [Courses]
+      summary: Create a draft course (course_author, instructor, admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code, title, category, difficulty, durationHours, summary]
+              properties:
+                code: { type: string }
+                title: { type: string }
+                category: { type: string }
+                difficulty: { type: string, enum: [Beginner, Intermediate, Advanced] }
+                durationHours: { type: integer }
+                summary: { type: string }
+      responses:
+        "201": { description: Course created }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  /courses/{courseId}:
+    get:
+      tags: [Courses]
+      summary: Get course with topics, lessons, assessments (without keys), and assignments
+      security: []
+      parameters:
+        - name: courseId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200": { description: Course detail }
+        "404": { $ref: "#/components/responses/NotFound" }
+    patch:
+      tags: [Courses]
+      summary: Update course (owner or admin only)
+      parameters:
+        - name: courseId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200": { description: Course updated }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /courses/{courseId}/status:
+    patch:
+      tags: [Courses]
+      summary: Publish or unpublish a course (owner or admin only)
+      parameters:
+        - name: courseId
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status: { type: string, enum: [draft, published] }
+      responses:
+        "200": { description: Status updated }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /courses/{courseId}/topics:
+    post:
+      tags: [Courses]
+      summary: Add a topic to an owned course
+      parameters:
+        - name: courseId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "201": { description: Topic added }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /courses/{courseId}/topics/{topicId}/lessons:
+    post:
+      tags: [Courses]
+      summary: Add a lesson to a topic
+      parameters:
+        - name: courseId
+          in: path
+          required: true
+          schema: { type: string }
+        - name: topicId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "201": { description: Lesson added }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /enrollments:
+    get:
+      tags: [Enrollments]
+      summary: List learner enrollments with computed progress
+      responses:
+        "200": { description: Enrollments list }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+    post:
+      tags: [Enrollments]
+      summary: Enroll in a published course
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [courseId]
+              properties:
+                courseId: { type: string }
+      responses:
+        "201": { description: Enrolled }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  /progress/{courseId}:
+    get:
+      tags: [Progress]
+      summary: Get learner completion progress for a course
+      parameters:
+        - name: courseId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200": { description: Course progress }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /progress/complete:
+    post:
+      tags: [Progress]
+      summary: Mark a lesson complete (enforces enrollment and prerequisite order)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [courseId, lessonId]
+              properties:
+                courseId: { type: string }
+                lessonId: { type: string }
+      responses:
+        "200": { description: Updated course progress }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  /assessments/{assessmentId}:
+    get:
+      tags: [Assessments]
+      summary: Get assessment questions (answer keys stripped) and attempt history
+      parameters:
+        - name: assessmentId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200": { description: Safe assessment details }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /assessments/{assessmentId}/attempts:
+    post:
+      tags: [Assessments]
+      summary: Start a timed assessment attempt (enforces enrollment, prereqs, attempt cap)
+      parameters:
+        - name: assessmentId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "201": { description: Attempt started }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  /assessments/{assessmentId}/attempts/{attemptId}/submit:
+    post:
+      tags: [Assessments]
+      summary: Submit attempt for deterministic server-side MCQ grading
+      parameters:
+        - name: assessmentId
+          in: path
+          required: true
+          schema: { type: string }
+        - name: attemptId
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                answers:
+                  type: object
+                  additionalProperties: { type: string }
+      responses:
+        "200": { description: Graded attempt summary }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  /assignments/{assignmentId}:
+    get:
+      tags: [Assignments]
+      summary: Get assignment rubric and latest submission
+      parameters:
+        - name: assignmentId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200": { description: Assignment details }
+
+  /assignments/{assignmentId}/submissions:
+    post:
+      tags: [Assignments]
+      summary: Submit assignment text and file metadata
+      parameters:
+        - name: assignmentId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "201": { description: Submission recorded }
+        "400": { $ref: "#/components/responses/BadRequest" }
+
+  /assignments/submissions/queue:
+    get:
+      tags: [Assignments]
+      summary: List pending grading queue (assessor, instructor, admin)
+      responses:
+        "200": { description: Submissions queue }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /assignments/submissions/{submissionId}/grade:
+    post:
+      tags: [Assignments]
+      summary: Grade submission using bounded rubric scores
+      parameters:
+        - name: submissionId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200": { description: Submission graded }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /certificates:
+    get:
+      tags: [Certificates]
+      summary: List issued certificates for current user
+      responses:
+        "200": { description: Certificates list }
+
+  /certificates/issue:
+    post:
+      tags: [Certificates]
+      summary: Issue certificate if all lessons and passing assessments are verified
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [courseId]
+              properties:
+                courseId: { type: string }
+      responses:
+        "201": { description: Certificate issued }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  /certificates/verify/{code}:
+    get:
+      tags: [Certificates]
+      summary: Public certificate verification by verification code
+      security: []
+      parameters:
+        - name: code
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200": { description: Verification status }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /notifications:
+    get:
+      tags: [Notifications]
+      summary: List user notifications
+      responses:
+        "200": { description: Notifications list }
+
+  /notifications/{notificationId}/read:
+    patch:
+      tags: [Notifications]
+      summary: Mark a notification as read
+      parameters:
+        - name: notificationId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200": { description: Notification updated }
+
+  /ai/assist:
+    post:
+      tags: [AI & HITL]
+      summary: Request grounded AI study/authoring assistance
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [prompt]
+              properties:
+                prompt: { type: string, minLength: 3 }
+                surface: { type: string, enum: [dashboard, lesson, author, catalog, general] }
+                courseId: { type: string }
+                lessonId: { type: string }
+                requestedTool: { type: string }
+      responses:
+        "200": { description: Grounded response with citations }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "503": { $ref: "#/components/responses/ServiceUnavailable" }
+
+  /ai/approvals:
+    get:
+      tags: [AI & HITL]
+      summary: List HITL approval proposals
+      responses:
+        "200": { description: Approvals list }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      tags: [AI & HITL]
+      summary: Create a pending HITL approval proposal
+      responses:
+        "201": { description: Proposal created in pending_approval }
+
+  /ai/approvals/{id}/decision:
+    post:
+      tags: [AI & HITL]
+      summary: Approve or reject a pending HITL proposal
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [decision]
+              properties:
+                decision: { type: string, enum: [approved, rejected] }
+                decisionNote: { type: string }
+      responses:
+        "200": { description: Decision recorded }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  /agent/workflows/course-publish:
+    post:
+      tags: [Agent Workflows]
+      summary: Start or idempotently retrieve a Course Publish review workflow
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [courseId, idempotencyKey]
+              properties:
+                courseId: { type: string }
+                idempotencyKey: { type: string }
+                maxIterations: { type: integer, default: 6 }
+      responses:
+        "201": { description: Workflow started and paused for approval }
+        "200": { description: Existing deduplicated workflow returned }
+
+  /agent/workflows/{runId}:
+    get:
+      tags: [Agent Workflows]
+      summary: Inspect workflow state and transition history
+      parameters:
+        - name: runId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200": { description: Workflow state }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /agent/workflows/{runId}/resume:
+    post:
+      tags: [Agent Workflows]
+      summary: Resume workflow after human approval/rejection
+      parameters:
+        - name: runId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200": { description: Updated workflow state }
+
+  /integrations/video/{courseId}/{lessonId}/playback:
+    get:
+      tags: [Integrations]
+      summary: Get signed time-limited sandbox HLS playback manifest
+      parameters:
+        - name: courseId
+          in: path
+          required: true
+          schema: { type: string }
+        - name: lessonId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200": { description: Signed playback manifest }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /integrations/storage/presign:
+    post:
+      tags: [Integrations]
+      summary: Presign upload/download URL with MIME & size checks
+      responses:
+        "201": { description: Presigned metadata }
+        "400": { $ref: "#/components/responses/BadRequest" }
+
+  /integrations/calendar/invite:
+    post:
+      tags: [Integrations]
+      summary: Generate RFC-5545 .ics calendar invite
+      responses:
+        "200": { description: Calendar invite payload }
+
+  /integrations/payments/checkout:
+    post:
+      tags: [Integrations]
+      summary: Create idempotent sandbox checkout session
+      responses:
+        "201": { description: Checkout session created }
+
+  /integrations/payments/webhook:
+    post:
+      tags: [Integrations]
+      summary: Verify HMAC-SHA256 webhook and process replay-safe enrollment
+      security: []
+      responses:
+        "200": { description: Webhook processed }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+
+  /mcp/tools:
+    get:
+      tags: [MCP Tools]
+      summary: List MCP-compatible tool definitions and JSON schemas
+      responses:
+        "200": { description: Tool registry list }
+
+  /mcp/tools/call:
+    post:
+      tags: [MCP Tools]
+      summary: Execute an allowlisted MCP tool with Zod I/O validation
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [toolName, arguments]
+              properties:
+                toolName: { type: string }
+                arguments: { type: object, additionalProperties: true }
+      responses:
+        "200": { description: Tool execution result }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/UnprocessableEntity" }
