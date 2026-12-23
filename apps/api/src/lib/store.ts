@@ -91,6 +91,17 @@ export class InMemoryStore {
   public submissions: Map<string, AssignmentSubmissionRecord> = new Map();
   public certificates: CertificateRecord[] = [];
   public notifications: NotificationRecord[] = [];
+  public aiApprovals: import("../modules/ai/approvals").AiApprovalRecord[] = [];
+  public auditEvents: Array<{
+    id: string;
+    actorId: string;
+    actorRole: string;
+    action: string;
+    entityType: string;
+    entityId: string;
+    metadata: Record<string, unknown>;
+    createdAt: string;
+  }> = [];
 
   constructor() {
     this.seed();

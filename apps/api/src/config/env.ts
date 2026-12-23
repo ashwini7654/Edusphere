@@ -16,6 +16,8 @@ export interface AppConfig {
   aiModel: string;
   aiTimeoutMs: number;
   aiMaxRetries: number;
+  aiRateLimitMax: number;
+  aiRateLimitWindowMs: number;
 }
 
 const parsePositiveInt = (raw: string | undefined, fallback: number): number => {
@@ -55,6 +57,8 @@ export function loadConfig(overrides: Partial<AppConfig> = {}): AppConfig {
     aiModel: process.env.AI_MODEL ?? "edusphere-mock-v1",
     aiTimeoutMs: parsePositiveInt(process.env.AI_TIMEOUT_MS, 5000),
     aiMaxRetries: parseNonNegativeInt(process.env.AI_MAX_RETRIES, 2),
+    aiRateLimitMax: parsePositiveInt(process.env.AI_RATE_LIMIT_MAX, 30),
+    aiRateLimitWindowMs: parsePositiveInt(process.env.AI_RATE_LIMIT_WINDOW_MS, 60_000),
   };
 
   return { ...base, ...overrides };

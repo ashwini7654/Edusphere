@@ -1,5 +1,9 @@
 import crypto from "node:crypto";
 import { conflict, notFound } from "../../lib/errors";
+import {
+  assertAssessmentEligibility,
+  assertAttemptLimitNotReached,
+} from "../../middleware/policy";
 import type { InMemoryStore } from "../../lib/store";
 import type { AssessmentAttemptRecord, AssessmentRecord } from "../../types/domain";
 
@@ -44,6 +48,9 @@ export class AssessmentsService {
       throw notFound("ASSESSMENT_NOT_FOUND", `Assessment "${assessmentId}" not found`);
     }
 
+    // Verify enrollment + entry prerequisite before permitting an attempt.
+    assertAssessmentEligibility(this.store, userId, assessment);
+
     const key = this.attemptKey(userId, assessmentId);
     const history = this.store.attempts.get(key) ?? [];
     const active = history.find((a) => a.status === "in_progress");
@@ -51,12 +58,11 @@ export class AssessmentsService {
       return active;
     }
 
-    if (history.length >= assessment.maxAttempts) {
-      throw conflict(
-        "ATTEMPT_LIMIT_REACHED",
-        `Maximum attempt limit (${assessment.maxAttempts}) reached for this assessment`,
-      );
-    }
+    const nextAttemptNumber = assertAttemptLimitNotReached(
+      this.store,
+      userId,
+      assessment,
+    );
 
     const now = Date.now();
     const attempt: AssessmentAttemptRecord = {
@@ -64,7 +70,7 @@ export class AssessmentsService {
       assessmentId: assessment.id,
       courseId: assessment.courseId,
       userId,
-      attemptNumber: history.length + 1,
+      attemptNumber: nextAttemptNumber,
       status: "in_progress",
       startedAt: new Date(now).toISOString(),
       expiresAt: new Date(now + assessment.durationMinutes * 60_000).toISOString(),
