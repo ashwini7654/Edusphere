@@ -25,13 +25,71 @@ import type {
   CourseStatus,
   EarnedCertificate,
   Lesson,
+  NotificationItem,
   RecentGrade,
+  UserProfile,
   UserRole,
 } from "@/types/lms";
+
+const DEFAULT_NOTIFICATIONS: NotificationItem[] = [
+  {
+    id: "ntf-1",
+    type: "deadline",
+    title: "Upcoming deadline: Resilience Blueprint Memo",
+    message: "Due Dec 30, 2026 in Cloud Architecture Foundations.",
+    link: "/courses/cloud-foundations/assignments/cld-asg-1",
+    read: false,
+    createdAt: "2026-12-22T08:00:00.000Z",
+  },
+  {
+    id: "ntf-2",
+    type: "certificate_issued",
+    title: "Certificate ready to share",
+    message: "Orientation: Orion LMS Foundations certificate issued.",
+    link: "/certificates",
+    read: false,
+    createdAt: "2026-12-10T12:05:00.000Z",
+  },
+  {
+    id: "ntf-3",
+    type: "grade_posted",
+    title: "Assessment graded",
+    message: "Architecture Principles Warmup scored 88 / 100.",
+    link: "/dashboard",
+    read: true,
+    createdAt: "2026-12-18T15:30:00.000Z",
+  },
+];
+
+function defaultProfile(role: UserRole): UserProfile {
+  return {
+    id: "usr-learner-1",
+    email: "learner@edusphere.local",
+    displayName: "Maya Lin",
+    role,
+    bio: "Software engineer studying distributed systems and application security.",
+    timezone: "UTC",
+    notificationPrefs: {
+      deadlines: true,
+      grades: true,
+      certificates: true,
+      announcements: false,
+    },
+  };
+}
 
 interface AppContextValue {
   activeRole: UserRole;
   setActiveRole: (role: UserRole) => void;
+  user: UserProfile;
+  accessToken: string | null;
+  setAuthSession: (user: UserProfile, token: string | null) => void;
+  signOut: () => void;
+  updateProfile: (patch: Partial<UserProfile>) => void;
+  notifications: NotificationItem[];
+  unreadNotificationCount: number;
+  markNotificationRead: (id: string) => void;
+  markAllNotificationsRead: () => void;
   courses: Course[];
   enrolledCourseIds: string[];
   enrollInCourse: (courseId: string) => void;
@@ -39,7 +97,11 @@ interface AppContextValue {
   toggleLessonComplete: (lessonId: string) => void;
   isLessonUnlocked: (course: Course, lesson: Lesson) => boolean;
   attemptsByAssessment: Record<string, AssessmentAttemptSummary[]>;
-  recordAssessmentAttempt: (attempt: AssessmentAttemptSummary, courseTitle: string, assessmentTitle: string) => void;
+  recordAssessmentAttempt: (
+    attempt: AssessmentAttemptSummary,
+    courseTitle: string,
+    assessmentTitle: string,
+  ) => void;
   submissionsByAssignment: Record<string, AssignmentSubmission>;
   saveAssignmentSubmission: (submission: AssignmentSubmission) => void;
   recentGrades: RecentGrade[];
@@ -72,7 +134,12 @@ export function AppProvider({
   children: ReactNode;
   initialRole?: UserRole;
 }) {
-  const [activeRole, setActiveRole] = useState<UserRole>(initialRole);
+  const [activeRole, setActiveRoleState] = useState<UserRole>(initialRole);
+  const [user, setUser] = useState<UserProfile>(() => defaultProfile(initialRole));
+  const [accessToken, setAccessToken] = useState<string | null>(null);
+  const [notifications, setNotifications] = useState<NotificationItem[]>(
+    DEFAULT_NOTIFICATIONS,
+  );
   const [courses, setCourses] = useState<Course[]>(INITIAL_COURSES);
   const [enrolledCourseIds, setEnrolledCourseIds] = useState<string[]>(
     INITIAL_ENROLLED_COURSE_IDS,
@@ -95,12 +162,61 @@ export function AppProvider({
   const [recentGrades, setRecentGrades] = useState<RecentGrade[]>(
     INITIAL_RECENT_GRADES,
   );
-  const [certificates] = useState<EarnedCertificate[]>(INITIAL_CERTIFICATES);
+  const [certificates] = useState<EarnedCertificate[]>(
+    INITIAL_CERTIFICATES.map((c) => ({
+      ...c,
+      courseCode: c.courseCode ?? "ORI-100",
+      learnerName: c.learnerName ?? "Maya Lin",
+      scorePercent: c.scorePercent ?? 95,
+    })),
+  );
 
   const [aiEnabled, setAiEnabled] = useState<boolean>(true);
   const [simulateAiOutage, setSimulateAiOutage] = useState<boolean>(false);
   const [aiOpen, setAiOpen] = useState<boolean>(false);
   const [aiContext, setAiContext] = useState<AiContextInfo>(DEFAULT_AI_CONTEXT);
+
+  const setActiveRole = useCallback((role: UserRole) => {
+    setActiveRoleState(role);
+    setUser((prev) => ({ ...prev, role }));
+  }, []);
+
+  const setAuthSession = useCallback((nextUser: UserProfile, token: string | null) => {
+    setUser(nextUser);
+    setActiveRoleState(nextUser.role);
+    setAccessToken(token);
+  }, []);
+
+  const signOut = useCallback(() => {
+    setAccessToken(null);
+    setUser(defaultProfile("Learner"));
+    setActiveRoleState("Learner");
+  }, []);
+
+  const updateProfile = useCallback((patch: Partial<UserProfile>) => {
+    setUser((prev) => ({
+      ...prev,
+      ...patch,
+      notificationPrefs: patch.notificationPrefs
+        ? { ...prev.notificationPrefs, ...patch.notificationPrefs }
+        : prev.notificationPrefs,
+    }));
+  }, []);
+
+  const markNotificationRead = useCallback((id: string) => {
+    setNotifications((prev) =>
+      prev.map((n) => (n.id === id ? { ...n, read: true } : n)),
+    );
+  }, []);
+
+  const markAllNotificationsRead = useCallback(() => {
+    setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
+  }, []);
+
+  const unreadNotificationCount = useMemo(
+    () => notifications.filter((n) => !n.read).length,
+    [notifications],
+  );
 
   const enrollInCourse = useCallback((courseId: string) => {
     setEnrolledCourseIds((prev) =>
@@ -147,6 +263,18 @@ export function AppProvider({
           percent: attempt.scorePercent,
           status: attempt.passed ? "Passed" : "Graded",
           gradedAt: new Date().toISOString().slice(0, 10),
+        },
+        ...prev,
+      ]);
+      setNotifications((prev) => [
+        {
+          id: `ntf-${Date.now()}`,
+          type: "grade_posted",
+          title: `Assessment graded: ${assessmentTitle}`,
+          message: `Attempt #${attempt.attemptNumber} scored ${attempt.scorePercent}%.`,
+          link: `/courses/${attempt.courseId}/assessments/${attempt.assessmentId}`,
+          read: false,
+          createdAt: new Date().toISOString(),
         },
         ...prev,
       ]);
@@ -216,6 +344,15 @@ export function AppProvider({
     () => ({
       activeRole,
       setActiveRole,
+      user,
+      accessToken,
+      setAuthSession,
+      signOut,
+      updateProfile,
+      notifications,
+      unreadNotificationCount,
+      markNotificationRead,
+      markAllNotificationsRead,
       courses,
       enrolledCourseIds,
       enrollInCourse,
@@ -243,6 +380,16 @@ export function AppProvider({
     }),
     [
       activeRole,
+      setActiveRole,
+      user,
+      accessToken,
+      setAuthSession,
+      signOut,
+      updateProfile,
+      notifications,
+      unreadNotificationCount,
+      markNotificationRead,
+      markAllNotificationsRead,
       courses,
       enrolledCourseIds,
       enrollInCourse,

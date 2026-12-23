@@ -1,5 +1,47 @@
 import { z } from "zod";
 
+export const loginSchema = z.object({
+  email: z.string().trim().email("Enter a valid email address."),
+  password: z.string().min(1, "Password is required."),
+});
+
+export const signupSchema = z
+  .object({
+    fullName: z
+      .string()
+      .trim()
+      .min(2, "Full name must be at least 2 characters.")
+      .max(80, "Full name must be 80 characters or fewer."),
+    email: z.string().trim().email("Enter a valid email address."),
+    password: z
+      .string()
+      .min(8, "Password must be at least 8 characters.")
+      .max(128, "Password cannot exceed 128 characters."),
+    confirmPassword: z.string().min(1, "Please confirm your password."),
+  })
+  .refine((data) => data.password === data.confirmPassword, {
+    message: "Passwords do not match.",
+    path: ["confirmPassword"],
+  });
+
+export const profileUpdateSchema = z.object({
+  displayName: z
+    .string()
+    .trim()
+    .min(2, "Display name must be at least 2 characters.")
+    .max(80, "Display name must be 80 characters or fewer."),
+  bio: z.string().trim().max(400, "Bio must be 400 characters or fewer."),
+  timezone: z.string().trim().min(2, "Select a valid timezone.").max(64),
+});
+
+export const certificateVerifySchema = z.object({
+  code: z
+    .string()
+    .trim()
+    .min(4, "Enter a verification code (e.g., EDU-DEMO-9042-K7).")
+    .max(64),
+});
+
 export const assignmentSubmissionSchema = z.object({
   submissionText: z
     .string()
@@ -103,4 +145,19 @@ export function extractFieldErrors(
     }
   }
   return fieldErrors;
+}
+
+export function getPasswordStrength(password: string): {
+  score: number;
+  label: "Weak" | "Fair" | "Good" | "Strong";
+} {
+  let score = 0;
+  if (password.length >= 8) score += 1;
+  if (/[A-Z]/.test(password) && /[a-z]/.test(password)) score += 1;
+  if (/\d/.test(password)) score += 1;
+  if (/[^A-Za-z0-9]/.test(password)) score += 1;
+  if (score <= 1) return { score, label: "Weak" };
+  if (score === 2) return { score, label: "Fair" };
+  if (score === 3) return { score, label: "Good" };
+  return { score, label: "Strong" };
 }
