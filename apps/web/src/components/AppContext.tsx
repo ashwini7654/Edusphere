@@ -4,6 +4,7 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useState,
   type ReactNode,
@@ -79,6 +80,8 @@ function defaultProfile(role: UserRole): UserProfile {
 }
 
 interface AppContextValue {
+  isAuthenticated: boolean;
+  authReady: boolean;
   activeRole: UserRole;
   setActiveRole: (role: UserRole) => void;
   user: UserProfile;
@@ -129,14 +132,42 @@ const AppContext = createContext<AppContextValue | null>(null);
 
 export function AppProvider({
   children,
-  initialRole = "Learner",
+  initialRole,
+  initialAuthenticated,
 }: {
   children: ReactNode;
   initialRole?: UserRole;
+  initialAuthenticated?: boolean;
 }) {
-  const [activeRole, setActiveRoleState] = useState<UserRole>(initialRole);
-  const [user, setUser] = useState<UserProfile>(() => defaultProfile(initialRole));
+  const resolvedInitialAuth = initialAuthenticated ?? Boolean(initialRole);
+  const resolvedRole = initialRole ?? "Learner";
+  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(resolvedInitialAuth);
+  const [authReady, setAuthReady] = useState<boolean>(resolvedInitialAuth);
+  const [activeRole, setActiveRoleState] = useState<UserRole>(resolvedRole);
+  const [user, setUser] = useState<UserProfile>(() => defaultProfile(resolvedRole));
   const [accessToken, setAccessToken] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (typeof window === "undefined") {
+      setAuthReady(true);
+      return;
+    }
+    try {
+      const savedUser = window.sessionStorage.getItem("edusphere_user");
+      if (savedUser) {
+        const parsed = JSON.parse(savedUser) as UserProfile;
+        if (parsed && parsed.email && parsed.role) {
+          setUser(parsed);
+          setActiveRoleState(parsed.role);
+          setIsAuthenticated(true);
+        }
+      }
+    } catch {
+      // Ignore storage read errors.
+    } finally {
+      setAuthReady(true);
+    }
+  }, []);
   const [notifications, setNotifications] = useState<NotificationItem[]>(
     DEFAULT_NOTIFICATIONS,
   );
@@ -196,6 +227,8 @@ export function AppProvider({
     setUser(nextUser);
     setActiveRoleState(nextUser.role);
     setAccessToken(token);
+    setIsAuthenticated(true);
+    setAuthReady(true);
     if (typeof window !== "undefined") {
       try {
         window.sessionStorage.setItem("edusphere_active_role", nextUser.role);
@@ -208,6 +241,7 @@ export function AppProvider({
 
   const signOut = useCallback(() => {
     setAccessToken(null);
+    setIsAuthenticated(false);
     const resetUser = defaultProfile("Learner");
     setUser(resetUser);
     setActiveRoleState("Learner");
@@ -370,6 +404,8 @@ export function AppProvider({
 
   const value = useMemo<AppContextValue>(
     () => ({
+      isAuthenticated,
+      authReady,
       activeRole,
       setActiveRole,
       user,
@@ -407,6 +443,8 @@ export function AppProvider({
       openAiWithContext,
     }),
     [
+      isAuthenticated,
+      authReady,
       activeRole,
       setActiveRole,
       user,

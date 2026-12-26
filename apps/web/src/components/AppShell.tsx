@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   Award,
   BarChart3,
@@ -116,7 +116,10 @@ function initialsFor(name: string): string {
 
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
+  const router = useRouter();
   const {
+    isAuthenticated,
+    authReady,
     activeRole,
     setActiveRole,
     user,
@@ -166,11 +169,27 @@ export function AppShell({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  // Auth pages use a crisp full-bleed layout without sidebar chrome.
-  if (pathname === "/login" || pathname === "/signup") {
+  const isPublicRoute = pathname === "/" || pathname === "/login" || pathname === "/signup";
+
+  useEffect(() => {
+    if (!isPublicRoute && authReady && !isAuthenticated) {
+      router.replace("/login");
+    }
+  }, [isPublicRoute, authReady, isAuthenticated, router]);
+
+  // Public landing and auth pages use a crisp full-bleed layout without sidebar chrome.
+  if (isPublicRoute) {
     return (
       <div className="min-h-screen bg-[#F8FAFC] text-[#0F172A]">
         {children}
+      </div>
+    );
+  }
+
+  if (!authReady || !isAuthenticated) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-[#F8FAFC] text-sm text-slate-500">
+        Redirecting to sign in...
       </div>
     );
   }
@@ -228,9 +247,11 @@ export function AppShell({ children }: { children: ReactNode }) {
             href="/dashboard"
             className="flex items-center gap-2 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
           >
-            <span className="flex h-7 w-7 items-center justify-center rounded-md bg-indigo-600 text-xs font-bold tracking-tight text-white">
-              E
-            </span>
+            <img
+              src="/edusphere-logo.jpg"
+              alt="EduSphere logo"
+              className="h-7 w-7 rounded-md border border-slate-200 object-cover"
+            />
             <div className="leading-none">
               <span className="block text-sm font-semibold tracking-tight text-[#0F172A]">
                 EduSphere
@@ -445,9 +466,6 @@ export function AppShell({ children }: { children: ReactNode }) {
                   <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
                   Sign Out
                 </Link>
-                <div className="border-t border-slate-100 px-3 py-1.5 text-[10px] text-slate-400">
-                  Local sandbox environment
-                </div>
               </div>
             ) : null}
           </div>
@@ -516,11 +534,6 @@ export function AppShell({ children }: { children: ReactNode }) {
               <Settings className="h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />
               {!sidebarCollapsed ? <span>Settings</span> : null}
             </Link>
-            {!sidebarCollapsed ? (
-              <p className="px-2.5 pt-1 text-[10px] text-slate-400">
-                Sandbox mode · UI previews only
-              </p>
-            ) : null}
           </div>
         </aside>
 

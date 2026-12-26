@@ -38,6 +38,9 @@ jobs:
       - name: Typecheck workspaces
         run: npm run typecheck
 
+      - name: Lint workspaces
+        run: npm run lint
+
       - name: Build API
         run: npm run build:api
 

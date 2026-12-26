@@ -437,3 +437,47 @@ export async function streamMockAiResponse({
     citations: buildCitationsForContext(context, courses),
   };
 }
+
+/**
+ * Progressive AI response helper: uses live `/api/v1/ai/assist` when
+ * `NEXT_PUBLIC_USE_LIVE_API=true`, or falls back to deterministic mock streaming.
+ */
+export async function streamAiResponse(options: StreamAiOptions): Promise<StreamAiResult> {
+  if (!USE_LIVE_API || options.simulateOutage) {
+    return streamMockAiResponse(options);
+  }
+
+  const response = await apiRequest<{
+    data: {
+      answer: string;
+      citations: AiCitation[];
+    };
+  }>("/ai/assist", {
+    method: "POST",
+    signal: options.signal,
+    body: JSON.stringify({
+      prompt: options.prompt,
+      surface: options.context.surface,
+      courseId: options.context.courseId,
+      lessonId: options.context.lessonId,
+    }),
+  });
+
+  const fullText = response.data.answer;
+  const words = fullText.split(" ");
+  let assembled = "";
+  for (let i = 0; i < words.length; i += 4) {
+    if (options.signal.aborted) throw createAbortError();
+    const piece = words.slice(i, i + 4).join(" ");
+    assembled = assembled ? `${assembled} ${piece}` : piece;
+    options.onChunk(assembled);
+    if (i + 4 < words.length) {
+      await delay(options.chunkDelayMs ?? 25, options.signal);
+    }
+  }
+
+  return {
+    fullText: assembled,
+    citations: response.data.citations,
+  };
+}

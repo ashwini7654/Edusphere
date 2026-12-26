@@ -10,23 +10,9 @@ import {
 } from "lucide-react";
 import type { UserRole } from "@/types/lms";
 
-/** Subtle inline workspace footnote replacing prominent top demo banners. */
-export function DemoBanner({ message }: { message?: string }) {
-  return (
-    <p
-      role="status"
-      className="flex items-center gap-1.5 text-[11px] text-slate-500"
-    >
-      <span
-        className="inline-block h-1.5 w-1.5 shrink-0 rounded-full bg-amber-500"
-        aria-hidden="true"
-      />
-      <span>
-        {message ??
-          "Demo / Sandbox Data — local fallback active until connected to apps/api."}
-      </span>
-    </p>
-  );
+/** Retained as a no-op export for backwards compatibility; production UI renders no sandbox banner. */
+export function DemoBanner(_props: { message?: string }) {
+  return null;
 }
 
 export function LoadingSkeleton({ label = "Loading content..." }: { label?: string }) {

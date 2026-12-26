@@ -51,3 +51,73 @@ export class MockAiProvider implements AiProvider {
     };
   }
 }
+
+/**
+ * OpenAI-compatible HTTP provider (supports OpenAI, Azure OpenAI, vLLM, Ollama, etc.).
+ * Keeps API credentials strictly server-side via environment variables.
+ */
+export class OpenAiCompatibleProvider implements AiProvider {
+  public readonly name = "openai-compatible";
+
+  constructor(
+    public readonly model: string,
+    private readonly baseUrl: string,
+    private readonly apiKey: string,
+  ) {}
+
+  async generate(input: ProviderGenerateInput): Promise<ProviderGenerateOutput> {
+    const endpoint = `${this.baseUrl.replace(/\/$/, "")}/chat/completions`;
+    const response = await fetch(endpoint, {
+      method: "POST",
+      signal: input.signal,
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${this.apiKey}`,
+      },
+      body: JSON.stringify({
+        model: this.model,
+        temperature: 0.2,
+        max_tokens: 512,
+        messages: [
+          { role: "system", content: input.systemPrompt },
+          { role: "user", content: input.userPrompt },
+        ],
+      }),
+    });
+
+    if (!response.ok) {
+      throw new Error(`Upstream LLM provider error (${response.status})`);
+    }
+
+    const payload = (await response.json()) as {
+      choices?: Array<{ message?: { content?: string } }>;
+    };
+    const answer = payload.choices?.[0]?.message?.content?.trim();
+    if (!answer) {
+      throw new Error("Upstream LLM provider returned an empty response");
+    }
+
+    return {
+      answer,
+      citations: input.citations,
+      model: this.model,
+      provider: this.name,
+    };
+  }
+}
+
+export function createAiProvider(options: {
+  provider: string;
+  model: string;
+  baseUrl?: string;
+  apiKey?: string;
+}): AiProvider {
+  if (
+    (options.provider === "openai" || options.provider === "openai-compatible") &&
+    options.baseUrl &&
+    options.apiKey
+  ) {
+    return new OpenAiCompatibleProvider(options.model, options.baseUrl, options.apiKey);
+  }
+  return new MockAiProvider(options.model);
+}

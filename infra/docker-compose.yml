@@ -165,11 +165,7 @@ services:
         condition: service_healthy
     networks:
       - backend_net
-    # Placeholder background job worker loop until BullMQ processors are attached.
-    command:
-      - node
-      - -e
-      - "console.log('[worker] EduSphere background worker standby (BullMQ queues ready to attach)'); setInterval(() => {}, 60000);"
+    command: ["node", "apps/api/dist/worker.js"]
     healthcheck:
       test: ["CMD", "node", "-e", "process.exit(0)"]
       interval: 30s
@@ -213,6 +209,31 @@ services:
           cpus: "1.0"
           memory: 512M
 
+  proxy:
+    image: caddy:2.8-alpine
+    container_name: edusphere-proxy
+    profiles: ["production"]
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - edusphere_caddy_data:/data
+      - edusphere_caddy_config:/config
+    depends_on:
+      web:
+        condition: service_healthy
+      api:
+        condition: service_healthy
+    networks:
+      - frontend_net
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 256M
+
 networks:
   frontend_net:
     driver: bridge
@@ -223,3 +244,5 @@ networks:
 volumes:
   edusphere_pgdata:
   edusphere_redisdata:
+  edusphere_caddy_data:
+  edusphere_caddy_config:

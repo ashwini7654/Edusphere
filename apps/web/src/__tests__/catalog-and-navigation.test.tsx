@@ -8,6 +8,7 @@ import { DashboardView } from "@/components/views/DashboardView";
 
 vi.mock("next/navigation", () => ({
   usePathname: () => "/courses",
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
 }));
 
 describe("Catalog, dashboard, and role-aware navigation", () => {
@@ -28,7 +29,6 @@ describe("Catalog, dashboard, and role-aware navigation", () => {
     expect(
       screen.getByRole("heading", { name: "Earned Certificates" }),
     ).toBeInTheDocument();
-    expect(screen.getByText(/Demo \/ Sandbox Data/i)).toBeInTheDocument();
   });
 
   it("searches, filters, shows empty state, and enrolls in a course from the catalog", async () => {
@@ -52,7 +52,7 @@ describe("Catalog, dashboard, and role-aware navigation", () => {
     ).not.toBeInTheDocument();
 
     // Enroll in DAT-301
-    const enrollBtn = screen.getByRole("button", { name: /Enroll \(Demo\)/i });
+    const enrollBtn = screen.getByRole("button", { name: /Enroll Now/i });
     await user.click(enrollBtn);
     expect(screen.getByText("Open Course")).toBeInTheDocument();
 

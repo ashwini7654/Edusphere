@@ -16,7 +16,7 @@ import {
   WifiOff,
   X,
 } from "lucide-react";
-import { AI_PROVIDER_MODE, streamMockAiResponse } from "@/lib/api";
+import { AI_PROVIDER_MODE, streamAiResponse } from "@/lib/api";
 import { aiCorrectionSchema } from "@/lib/validation";
 import type { AiContextInfo, AiFeedbackRating, AiMessage, Course } from "@/types/lms";
 
@@ -135,7 +135,7 @@ export function AiAssistantPanel({
     abortRef.current = controller;
 
     try {
-      const result = await streamMockAiResponse({
+      const result = await streamAiResponse({
         prompt,
         context,
         courses,

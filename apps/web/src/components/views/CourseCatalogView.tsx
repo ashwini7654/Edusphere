@@ -253,7 +253,7 @@ export function CourseCatalogView() {
                       onClick={() => enrollInCourse(course.id)}
                       className="w-full rounded-lg bg-indigo-600 px-3 py-2 text-xs font-medium text-white transition hover:bg-indigo-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
                     >
-                      Enroll (Demo)
+                      Enroll Now
                     </button>
                   )}
                 </div>

@@ -8,7 +8,7 @@ import {
   sanitizeModelOutput,
 } from "./guardrails";
 import { PROMPT_TEMPLATES } from "./prompts";
-import { MockAiProvider, type AiProvider } from "./provider";
+import { createAiProvider, type AiProvider } from "./provider";
 import {
   aiAssistResponseSchema,
   type AiAssistRequest,
@@ -29,7 +29,14 @@ export class AiService {
     private readonly config: AppConfig,
     providerOverride?: AiProvider,
   ) {
-    this.provider = providerOverride ?? new MockAiProvider(config.aiModel);
+    this.provider =
+      providerOverride ??
+      createAiProvider({
+        provider: config.aiProvider,
+        model: config.aiModel,
+        baseUrl: process.env.LLM_BASE_URL,
+        apiKey: process.env.LLM_API_KEY,
+      });
   }
 
   getStatus() {

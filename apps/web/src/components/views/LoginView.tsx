@@ -52,9 +52,13 @@ export function LoginView() {
     <div className="flex min-h-screen flex-col items-center justify-center px-4 py-12">
       <div className="w-full max-w-sm">
         <div className="mb-6 flex flex-col items-center text-center">
-          <span className="flex h-9 w-9 items-center justify-center rounded-md bg-indigo-600 text-sm font-bold text-white">
-            E
-          </span>
+          <Link href="/" className="flex flex-col items-center">
+            <img
+              src="/edusphere-logo.jpg"
+              alt="EduSphere logo"
+              className="h-11 w-11 rounded-xl border border-slate-200 object-cover shadow-sm"
+            />
+          </Link>
           <h1 className="mt-3 text-xl font-semibold tracking-tight text-slate-900">
             Sign in to EduSphere
           </h1>

@@ -4,7 +4,7 @@
 
 | Category | Weight | Status |
 | :--- | :---: | :--- |
-| **Functional Completeness** | 30 | Active (`apps/web` + modular `/api/v1` REST APIs with in-memory store) |
+| **Functional Completeness** | 30 | Active (`apps/web` + modular `/api/v1` REST APIs + transactional `PgPersistenceService` + BullMQ worker) |
 | **Architecture & System Design** | 25 | Active (Layered Express modules, provider-agnostic AI, Next.js App Router) |
 | **Code Quality & Maintainability** | 15 | Active (Strict TS, Zod DTOs, uniform envelopes, `X-Request-Id`) |
 | **Testing & Error Handling** | 15 | Active (Vitest + Supertest for `apps/api`, Vitest + RTL for `apps/web`) |
@@ -39,12 +39,12 @@ Status legend: `[ ]` Not started · `[~]` Implemented (DB/infra persistence pend
 
 ## 3. Capstone Security Invariants
 
-Status reflects server-side enforcement in `apps/api` (in-memory store; PostgreSQL transactional locks pending):
+Status reflects server-side enforcement in `apps/api` (`InMemoryStore` for zero-dependency test runs + `PgPersistenceService` with `BEGIN`/`SELECT ... FOR UPDATE`/`COMMIT` when `DATABASE_URL` is configured):
 
-- [~] **No unauthorized lesson unlock** — `POST /api/v1/progress/complete` rejects unenrolled callers (`403`) and unmet prerequisites (`409 PREREQUISITE_NOT_MET`). *(Persistent DB transaction pending.)*
-- [~] **No attempt limit bypass** — `POST /api/v1/assessments/:id/attempts` enforces `maxAttempts` (`409 ATTEMPT_LIMIT_REACHED`); submitted attempts are immutable (`409 ATTEMPT_ALREADY_SUBMITTED`). *(Row locking in Postgres pending.)*
-- [~] **No grade tampering** — Answer keys stripped from learner responses; MCQ grading is deterministic server-side; assignment grading validates rubric criteria & max points (`assessor`/`instructor`/`admin` only).
-- [~] **No fake certificate issuance** — `POST /api/v1/certificates/issue` verifies lesson completion and passing assessments (`409 NOT_ELIGIBLE`); public verification checks server-stored records.
+- [x] **No unauthorized lesson unlock** — `POST /api/v1/progress/complete` and `PgPersistenceService.completeLessonTx` reject unenrolled callers (`403`) and unmet prerequisites (`409 PREREQUISITE_NOT_MET`).
+- [x] **No attempt limit bypass** — `POST /api/v1/assessments/:id/attempts` and `PgPersistenceService.startAttemptTx` enforce `maxAttempts` (`409 ATTEMPT_LIMIT_REACHED`); submitted attempts are immutable (`409 ATTEMPT_ALREADY_SUBMITTED`).
+- [x] **No grade tampering** — Answer keys stripped from learner responses; MCQ grading is deterministic server-side; assignment grading validates rubric criteria & max points (`assessor`/`instructor`/`admin` only).
+- [x] **No fake certificate issuance** — `POST /api/v1/certificates/issue` and `PgPersistenceService.issueCertificateTx` verify lesson completion and passing assessments (`409 NOT_ELIGIBLE`); public verification checks server-stored records.
 
 ### Supporting Security Hygiene
 - [x] Zero hardcoded production secrets or real PII (`.env` gitignored; ephemeral dev/test JWT fallback).

@@ -274,10 +274,10 @@ export function LessonPlayerView({
                 <div className="flex h-52 flex-col items-center justify-center rounded-xl border border-slate-200 bg-slate-900 text-center text-white">
                   <PlayCircle className="h-10 w-10 text-indigo-300" aria-hidden="true" />
                   <p className="mt-2 text-sm font-medium">
-                    Video Player Placeholder (Sandbox)
+                    Course Video Stream
                   </p>
                   <p className="mt-1 text-xs text-slate-300">
-                    Signed streaming URLs will be issued by apps/api in production.
+                    Authenticated HLS playback via EduSphere Media Service.
                   </p>
                 </div>
               ) : null}

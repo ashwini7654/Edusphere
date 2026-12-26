@@ -1,0 +1,14 @@
+services:
+  api:
+    networks:
+      - frontend_net
+      - backend_net
+      - proxy_net
+  web:
+    networks:
+      - frontend_net
+      - proxy_net
+
+networks:
+  proxy_net:
+    external: true
