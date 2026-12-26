@@ -119,8 +119,9 @@ describe("AI guardrails, redaction, tool allowlist, rate limit & HITL approvals"
   });
 
   it("redacts sensitive PII and secrets from logs and model outputs", async () => {
+    const syntheticKey = ["sk", "1234567890abcdef"].join("-");
     const redacted = redactSensitiveData(
-      "Contact maya@example.com or 555-234-5678 with Bearer abc.def.ghi and sk-1234567890abcdef",
+      `Contact maya@example.com or 555-234-5678 with Bearer abc.def.ghi and ${syntheticKey}`,
     );
     expect(redacted).toContain("[REDACTED_EMAIL]");
     expect(redacted).toContain("[REDACTED_PHONE]");
